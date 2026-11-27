@@ -1,0 +1,64 @@
+name: Publish root website
+
+on:
+  push:
+    branches: [pages]
+  schedule:
+    - cron: '31 */6 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: github-pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: archelinux/archelinux.org
+          ref: main
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r requirements.txt
+      - name: Build and validate the root site
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python -m unittest discover -s tests
+          python scripts/sync_metadata.py
+          python - <<'PY'
+          from pathlib import Path
+
+          previous = 'https://archelinux.github.io/archelinux.org/'
+          canonical = 'https://archelinux.github.io/'
+          for path in (Path('scripts/release_feed.py'), Path('llms.txt')):
+              text = path.read_text()
+              path.write_text(text.replace(previous, canonical))
+          PY
+          python scripts/build.py
+          python scripts/check_site.py
+          mkdir public
+          cp -r index.html llms.txt style.css assets community docs download issues news packages wiki LICENSE public/
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: public
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.publish.outputs.page_url }}
+    steps:
+      - id: publish
+        uses: actions/deploy-pages@v5
