@@ -6,6 +6,8 @@ Give an agent its own Linux desktop while you keep using yours. Each task gets s
 
 ## Get a desktop running in a few minutes
 
+A new desktop starts empty. This walkthrough uses a terminal so you can try the viewer before connecting an AI agent.
+
 1. Select **arche-agent-desktop** under **Arche software** in the installer. On an existing Archelinux system, install it from the stable package repository with:
 
    ```sh
@@ -74,7 +76,38 @@ The driver runs with a private home and gets the `ARCHE_AGENT_SOCKET` environmen
 | `text` | Provide `frame` and up to 4,096 characters of Unicode text. |
 | `status` | Returns the desktop ID, dimensions, and current input owner. |
 
-Take a new observation before each action. Coordinates are pixels from the top-left of the 1280×800 agent desktop. The size and position of the host's viewer tile are independent of the agent's coordinates. A smaller tile can scroll within the full desktop. During takeover, input requests return `paused` and `observe` returns a null frame token. After hand-back, discard pre-takeover actions and observe again. See the [runnable Python example](https://github.com/archelinux/archelinux/blob/main/docs/agent-desktops.md) for an adapter without model credentials.
+Take a new observation before each action. Coordinates are pixels from the top-left of the 1280×800 agent desktop. The size and position of the host's viewer tile are independent of the agent's coordinates. A smaller tile can scroll within the full desktop. During takeover, input requests return `paused` and `observe` returns a null frame token. After hand-back, discard pre-takeover actions and observe again.
+
+### Try the protocol with Foot
+
+Open Foot in a desktop with a shared project, then save this as `driver.py` in the project folder. It takes a screenshot and types a short message into the focused app. Run it with the `run` command above.
+
+```python
+import base64
+import json
+import os
+import socket
+from pathlib import Path
+
+
+def request(operation, **fields):
+    with socket.socket(socket.AF_UNIX) as connection:
+        connection.connect(os.environ["ARCHE_AGENT_SOCKET"])
+        message = {"op": operation, **fields}
+        connection.sendall(json.dumps(message).encode() + b"\n")
+        with connection.makefile("rb") as reply:
+            result = json.loads(reply.readline())
+    if not result["ok"]:
+        raise RuntimeError(result["error"])
+    return result
+
+
+frame = request("observe")
+Path("/project/before.png").write_bytes(base64.b64decode(frame["image"]))
+request("text", frame=frame["frame"], text="Hello from an agent desktop")
+```
+
+The [repository guide](https://github.com/archelinux/archelinux/blob/main/docs/agent-desktops.md) includes an example with clicks, scrolling, and key chords.
 
 ## Architecture and custom viewers
 

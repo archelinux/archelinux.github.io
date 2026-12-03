@@ -26,6 +26,7 @@
 <p>Give an agent its own Linux desktop while you keep using yours. Each task gets separate windows, a pointer, keyboard focus, a clipboard, and a browser profile. The task can keep clicking and typing with its viewer closed. Open the viewer whenever you want to see the same desktop.</p>
 <p><img src="../assets/agent-desktop-preview.png" alt="A test agent's terminal shows that it continued after its viewer was closed." /></p>
 <h2>Get a desktop running in a few minutes</h2>
+<p>A new desktop starts empty. This walkthrough uses a terminal so you can try the viewer before connecting an AI agent.</p>
 <ol>
 <li>
 <p>Select <strong>arche-agent-desktop</strong> under <strong>Arche software</strong> in the installer. On an existing Archelinux system, install it from the stable package repository with:</p>
@@ -127,7 +128,33 @@ arche-agent-desktop launch &quot;$desktop&quot; -- firefox
 </tr>
 </tbody>
 </table>
-<p>Take a new observation before each action. Coordinates are pixels from the top-left of the 1280×800 agent desktop. The size and position of the host's viewer tile are independent of the agent's coordinates. A smaller tile can scroll within the full desktop. During takeover, input requests return <code>paused</code> and <code>observe</code> returns a null frame token. After hand-back, discard pre-takeover actions and observe again. See the <a href="https://github.com/archelinux/archelinux/blob/main/docs/agent-desktops.md">runnable Python example</a> for an adapter without model credentials.</p>
+<p>Take a new observation before each action. Coordinates are pixels from the top-left of the 1280×800 agent desktop. The size and position of the host's viewer tile are independent of the agent's coordinates. A smaller tile can scroll within the full desktop. During takeover, input requests return <code>paused</code> and <code>observe</code> returns a null frame token. After hand-back, discard pre-takeover actions and observe again.</p>
+<h3>Try the protocol with Foot</h3>
+<p>Open Foot in a desktop with a shared project, then save this as <code>driver.py</code> in the project folder. It takes a screenshot and types a short message into the focused app. Run it with the <code>run</code> command above.</p>
+<pre><code class="language-python">import base64
+import json
+import os
+import socket
+from pathlib import Path
+
+
+def request(operation, **fields):
+    with socket.socket(socket.AF_UNIX) as connection:
+        connection.connect(os.environ[&quot;ARCHE_AGENT_SOCKET&quot;])
+        message = {&quot;op&quot;: operation, **fields}
+        connection.sendall(json.dumps(message).encode() + b&quot;\n&quot;)
+        with connection.makefile(&quot;rb&quot;) as reply:
+            result = json.loads(reply.readline())
+    if not result[&quot;ok&quot;]:
+        raise RuntimeError(result[&quot;error&quot;])
+    return result
+
+
+frame = request(&quot;observe&quot;)
+Path(&quot;/project/before.png&quot;).write_bytes(base64.b64decode(frame[&quot;image&quot;]))
+request(&quot;text&quot;, frame=frame[&quot;frame&quot;], text=&quot;Hello from an agent desktop&quot;)
+</code></pre>
+<p>The <a href="https://github.com/archelinux/archelinux/blob/main/docs/agent-desktops.md">repository guide</a> includes an example with clicks, scrolling, and key chords.</p>
 <h2>Architecture and custom viewers</h2>
 <p>The physical Sway or SwayFX session owns your monitor, mouse, and keyboard. Each agent desktop runs a separate, software-rendered Sway compositor with its own virtual output and local sockets. A headless desktop has no physical monitor attached. Its apps continue rendering while the owner viewer is disconnected.</p>
 <p>Bubblewrap provides private app and driver environments. The driver uses its scoped socket to operate the display. Graphical apps can use the Wayland protocols of their own session, so choose apps you trust to run inside that session. Applications need native Wayland support. The packaged TigerVNC viewer uses XWayland on the physical desktop. An unprivileged user systemd service owns the session processes and keeps them alive independently of the terminal or viewer that started them.</p>
