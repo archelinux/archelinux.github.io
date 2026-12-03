@@ -24,3 +24,5 @@ Sway fills the output with Twin Blades from `/usr/share/arche/twin-blades.jpg`. 
 
 For automated UEFI installation acceptance on a disposable qcow2 disk, see
 [QEMU installation tests](qemu.html).
+
+Use [agent desktops](agent-desktops.html) to give computer-use agents their own display and open their work on demand with Super+Shift+A.

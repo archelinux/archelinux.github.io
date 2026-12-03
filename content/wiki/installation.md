@@ -21,3 +21,5 @@ Release signing-key fingerprint:
 See the [verification commands](verify.html) and [signed package-repository setup](publication.html). Download the [public key](../assets/archelinux-release-public.asc).
 
 On first launch, Neovim downloads the LazyVim plugins. Keep the internet connection active until setup finishes. Change the default `archevim` colorscheme in `~/.config/nvim/lua/plugins/colors.lua`.
+
+If you want to run graphical tasks separately from your desktop, select **arche-agent-desktop**. The [agent desktops guide](agent-desktops.html) walks through the first session.
