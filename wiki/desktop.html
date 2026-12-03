@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SwayFX and Litho Dark · archelinux</title>
+<meta name="description" content="SwayFX and Litho Dark for the archelinux distribution.">
+<link rel="icon" href="../assets/arche-logo.svg"><link rel="stylesheet" href="../style.css">
+<link rel="alternate" type="application/atom+xml" title="archelinux releases" href="../news/feed.xml">
+<link rel="canonical" href="https://archelinux.github.io/wiki/desktop.html">
+</head><body>
+<a class="skip" href="#main">Skip to content</a>
+<header><div class="mast"><a class="brand" aria-label="archelinux home" href="../index.html"><img src="../assets/arche-logo.svg" alt="">arche<span>linux</span></a>
+<nav aria-label="Primary">
+<a href="../index.html" >Home</a>
+<a href="../packages/index.html" >Packages</a>
+<a href="../wiki/index.html" aria-current="location">Wiki</a>
+<a href="../news/index.html" >News</a>
+<a href="../community/index.html" >Forum</a>
+<a href="../download/index.html" >Download</a></nav></div></header>
+<main id="main">
+<div class="crumb"><a href="../index.html">Home</a> / <a href="index.html">Wiki</a> / SwayFX and Litho Dark</div>
+<div class="layout"><div class="column">
+<article class="prose">
+<h1>SwayFX and Litho Dark</h1>
+
+<p><img src="../assets/archelinux-desktop.jpg" alt="SwayFX desktop with Waybar and Twin Blades wallpaper" /></p>
+<p>The selected desktop adapts <a href="https://github.com/okubax/dotfiles">okubax/dotfiles</a>'s
+Litho Dark palette and inset Waybar panel with a centered clock. Provenance and the upstream
+license are installed in <code>/usr/share/doc/arche-tui-stack/</code>. Tiled and floating windows have a one-pixel outline. The recommended SwayFX compositor adds backdrop blur and gives Waybar and windows a nine-pixel corner radius. The workspace highlight sits eight pixels inside the panel and has a three-pixel radius. Applications that draw their own
+internal chrome remain responsible for that chrome.</p>
+<p>Super+Return opens Foot; Super+d opens Fuzzel; Super+Shift+q closes a window;
+Super+h/j/k/l moves focus; Super+r enters resize mode; Super+Shift+c reloads
+configuration; Super+Shift+e exits Sway. No upstream dotfile installer or personal
+cloud/service configuration is run. Media keys use WirePlumber and playerctl.</p>
+<p>Login hooks exist for Zsh, Bash and Fish. They require a local non-root TTY1
+session, no existing display, and no SSH connection. NVIDIA/nouveau detection
+sets <code>WLR_NO_HARDWARE_CURSORS=1</code> and passes <code>--unsupported-gpu</code>; this is a fallback,
+not a guarantee for every driver. No hook is added to the live root installer.
+<code>useradd -m -U -k /usr/share/arche/skel</code> copies all templates directly into the
+new user's home and assigns their ownership. Package templates never claim
+Bash-owned <code>/etc/skel</code> files.</p>
+<p>Sway fills the output with Twin Blades from <code>/usr/share/arche/twin-blades.jpg</code>. The artwork comes from the <a href="https://github.com/dharmx/walls/blob/e8d8a42e4fbecb2cf9619995edbc7ce19610bbd8/anime/aeb9uhrbr41a1.webp">dharmx/walls collection</a>. The <a href="https://github.com/dharmx/walls/blob/e8d8a42e4fbecb2cf9619995edbc7ce19610bbd8/.github/README.md#sources">collection’s credits</a> attribute the images to their respective artists. We could not verify an artist credit or a redistribution license for this image.</p>
+<p>For automated UEFI installation acceptance on a disposable qcow2 disk, see
+<a href="qemu.html">QEMU installation tests</a>.</p>
+<p>Use <a href="agent-desktops.html">agent desktops</a> to give computer-use agents their own display and open their work on demand with Super+Shift+A.</p>
+
+</article>
+</div>
+<aside>
+
+<section class="box"><h2>Package search</h2><form class="search" action="../packages/index.html"><input type="search" name="q" aria-label="Package name or description" placeholder="Name or description"><button>Search</button></form></section>
+
+
+<section class="box directory"><h2>Documentation</h2><h3>Getting started</h3><ul><li><a href="../wiki/installation.html" >Installation guide</a></li><li><a href="../wiki/first-session.html" >Your first ten minutes in archelinux</a></li><li><a href="../wiki/verify.html" >Verify the ISO</a></li><li><a href="../wiki/about.html" >About archelinux</a></li><li><a href="../wiki/shortcuts.html" >Your first few shortcuts</a></li><li><a href="../wiki/hardware.html" >Hardware compatibility</a></li><li><a href="../wiki/benchmarks.html" >Desktop performance baseline</a></li></ul><h3>Your workspace</h3><ul><li><a href="../wiki/desktop.html" aria-current="page">SwayFX and Litho Dark</a></li><li><a href="../wiki/agent-desktops.html" >Agent desktops</a></li><li><a href="../wiki/shell.html" >The Zsh workspace</a></li><li><a href="../wiki/arch-tools.html" >Standalone tools on Arch Linux</a></li><li><a href="../wiki/configuration.html" >Packages and configuration</a></li><li><a href="../wiki/rolling-updates.html" >Rolling updates</a></li><li><a href="../wiki/recovery.html" >Recovery and maintenance</a></li><li><a href="../wiki/maintenance.html" >Recovery and local inference</a></li></ul><h3>Building archelinux</h3><ul><li><a href="../wiki/system.html" >System architecture</a></li><li><a href="../wiki/installer-internals.html" >Guided installer internals</a></li><li><a href="../wiki/build.html" >Build the ISO</a></li><li><a href="../wiki/publication.html" >CI and package signing</a></li><li><a href="../wiki/mirrors.html" >Package repository mirrors</a></li><li><a href="../wiki/security.html" >Security reports and advisories</a></li><li><a href="../wiki/acceptance.html" >Release acceptance checks</a></li><li><a href="../wiki/qemu.html" >Disposable UEFI installation acceptance</a></li></ul>
+<a href="../wiki/index.html">Browse the wiki →</a></section>
+</aside></div></main>
+<footer><a class="footbrand" href="../index.html">archelinux</a><span>Independent Arch-based distribution</span><a href="../issues/index.html">Report an issue</a><a href="../wiki/about.html">About the project</a></footer>
+</body></html>

@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>About archelinux · archelinux</title>
+<meta name="description" content="About archelinux for the archelinux distribution.">
+<link rel="icon" href="../assets/arche-logo.svg"><link rel="stylesheet" href="../style.css">
+<link rel="alternate" type="application/atom+xml" title="archelinux releases" href="../news/feed.xml">
+<link rel="canonical" href="https://archelinux.github.io/wiki/about.html">
+</head><body>
+<a class="skip" href="#main">Skip to content</a>
+<header><div class="mast"><a class="brand" aria-label="archelinux home" href="../index.html"><img src="../assets/arche-logo.svg" alt="">arche<span>linux</span></a>
+<nav aria-label="Primary">
+<a href="../index.html" >Home</a>
+<a href="../packages/index.html" >Packages</a>
+<a href="../wiki/index.html" aria-current="location">Wiki</a>
+<a href="../news/index.html" >News</a>
+<a href="../community/index.html" >Forum</a>
+<a href="../download/index.html" >Download</a></nav></div></header>
+<main id="main">
+<div class="crumb"><a href="../index.html">Home</a> / <a href="index.html">Wiki</a> / About archelinux</div>
+<div class="layout"><div class="column">
+<article class="prose">
+<h1>About archelinux</h1>
+
+<p>archelinux is a rolling-release Arch-based workstation with a lightweight tiling desktop. Boot the USB, choose your tools, and log in to a SwayFX desktop with Zsh, tmux and Neovim. You can edit the configuration files in your home directory.</p>
+<p><a href="../download/index.html">Download 2.0.0</a> · <a href="installation.html">Install guide</a> · <a href="system.html">Build it yourself</a></p>
+<p><img src="../assets/archelinux-desktop.jpg" alt="The idle desktop with Waybar and the Twin Blades wallpaper" /></p>
+<p>The installer starts with XFS, optional LUKS encryption, and the Zen and LTS kernels. Keep the recommended workspace or clear the tool selection for a console install. The USB boots LTS and includes networking firmware. The installer downloads archelinux packages from signed stable and Arch packages from Arch mirrors.</p>
+<h2>At the keyboard</h2>
+<ul>
+<li><strong>Super+Enter</strong> opens Foot. <strong>Super+D</strong> opens Fuzzel. Move between tiles with <strong>Super+H/J/K/L</strong>.</li>
+<li>Zsh starts with the Oh My Zsh <code>bureau</code> prompt. Use <strong>Right</strong> to accept a suggestion and <strong>Esc Esc</strong> to add <code>sudo</code>.</li>
+<li>Neovim runs LazyVim with <code>archevim</code>, a dark colorscheme with a black file tree. <strong>Ctrl+H/J/K/L</strong> moves between editor splits and tmux panes.</li>
+<li>Choose <code>gh</code>, GitHub notifications for Waybar, language servers, developer runtimes, or the NVIDIA CUDA bundle in the installer. You can also add a bundle later with pacman.</li>
+</ul>
+<p><img src="../assets/archelinux-development.jpg" alt="Neovim with its file tree open beside Git history and Alacritty" /></p>
+<p><img src="../assets/archelinux-tiling.jpg" alt="Four SwayFX tiles showing Neovim, btop, Git history and Zsh" /></p>
+<p>Twin Blades wallpaper from <a href="https://github.com/dharmx/walls/blob/e8d8a42e4fbecb2cf9619995edbc7ce19610bbd8/anime/aeb9uhrbr41a1.webp">dharmx/walls</a>. The Waybar theme draws on <a href="https://github.com/okubax/dotfiles">okubax/dotfiles</a>.</p>
+<h2>Hardware reports</h2>
+<p>Tell us which GPU, kernel and display setup you used, especially for NVIDIA, multi-monitor setups or suspend. <a href="../issues/index.html">Submit a hardware report</a>.</p>
+<p>archelinux is <a href="../LICENSE">GPL-3.0</a>. Bundled software retains its upstream licenses.</p>
+
+</article>
+</div>
+<aside>
+
+<section class="box"><h2>Package search</h2><form class="search" action="../packages/index.html"><input type="search" name="q" aria-label="Package name or description" placeholder="Name or description"><button>Search</button></form></section>
+
+
+<section class="box directory"><h2>Documentation</h2><h3>Getting started</h3><ul><li><a href="../wiki/installation.html" >Installation guide</a></li><li><a href="../wiki/first-session.html" >Your first ten minutes in archelinux</a></li><li><a href="../wiki/verify.html" >Verify the ISO</a></li><li><a href="../wiki/about.html" aria-current="page">About archelinux</a></li><li><a href="../wiki/shortcuts.html" >Your first few shortcuts</a></li><li><a href="../wiki/hardware.html" >Hardware compatibility</a></li><li><a href="../wiki/benchmarks.html" >Desktop performance baseline</a></li></ul><h3>Your workspace</h3><ul><li><a href="../wiki/desktop.html" >SwayFX and Litho Dark</a></li><li><a href="../wiki/agent-desktops.html" >Agent desktops</a></li><li><a href="../wiki/shell.html" >The Zsh workspace</a></li><li><a href="../wiki/arch-tools.html" >Standalone tools on Arch Linux</a></li><li><a href="../wiki/configuration.html" >Packages and configuration</a></li><li><a href="../wiki/rolling-updates.html" >Rolling updates</a></li><li><a href="../wiki/recovery.html" >Recovery and maintenance</a></li><li><a href="../wiki/maintenance.html" >Recovery and local inference</a></li></ul><h3>Building archelinux</h3><ul><li><a href="../wiki/system.html" >System architecture</a></li><li><a href="../wiki/installer-internals.html" >Guided installer internals</a></li><li><a href="../wiki/build.html" >Build the ISO</a></li><li><a href="../wiki/publication.html" >CI and package signing</a></li><li><a href="../wiki/mirrors.html" >Package repository mirrors</a></li><li><a href="../wiki/security.html" >Security reports and advisories</a></li><li><a href="../wiki/acceptance.html" >Release acceptance checks</a></li><li><a href="../wiki/qemu.html" >Disposable UEFI installation acceptance</a></li></ul>
+<a href="../wiki/index.html">Browse the wiki →</a></section>
+</aside></div></main>
+<footer><a class="footbrand" href="../index.html">archelinux</a><span>Independent Arch-based distribution</span><a href="../issues/index.html">Report an issue</a><a href="../wiki/about.html">About the project</a></footer>
+</body></html>

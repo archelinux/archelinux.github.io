@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hardware compatibility · archelinux</title>
+<meta name="description" content="Hardware compatibility for the archelinux distribution.">
+<link rel="icon" href="../assets/arche-logo.svg"><link rel="stylesheet" href="../style.css">
+<link rel="alternate" type="application/atom+xml" title="archelinux releases" href="../news/feed.xml">
+<link rel="canonical" href="https://archelinux.github.io/wiki/hardware.html">
+</head><body>
+<a class="skip" href="#main">Skip to content</a>
+<header><div class="mast"><a class="brand" aria-label="archelinux home" href="../index.html"><img src="../assets/arche-logo.svg" alt="">arche<span>linux</span></a>
+<nav aria-label="Primary">
+<a href="../index.html" >Home</a>
+<a href="../packages/index.html" >Packages</a>
+<a href="../wiki/index.html" aria-current="location">Wiki</a>
+<a href="../news/index.html" >News</a>
+<a href="../community/index.html" >Forum</a>
+<a href="../download/index.html" >Download</a></nav></div></header>
+<main id="main">
+<div class="crumb"><a href="../index.html">Home</a> / <a href="index.html">Wiki</a> / Hardware compatibility</div>
+<div class="layout"><div class="column">
+<article class="prose">
+<h1>Hardware compatibility</h1>
+
+<p>These results apply to the named release and configuration. VM checks cover virtual devices. The physical checks below identify exactly what was exercised.</p>
+<table>
+<thead>
+<tr>
+<th>Release and test date</th>
+<th>System</th>
+<th>Kernel and graphics</th>
+<th>Observed result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>2.0.0 release candidate build promoted to stable, 23 Nov 2026</td>
+<td>QEMU/KVM x86_64, OVMF UEFI, virtio disk and virtual graphics</td>
+<td>linux-lts, SwayFX, one virtual output</td>
+<td>Passed guided XFS installation, installed-system boot, Sway IPC and Waybar startup. <a href="https://github.com/archelinux/archelinux/actions/runs/45154069630">Build and boot record</a></td>
+</tr>
+<tr>
+<td>Local build from 2.0.0 release source, 23 Nov 2026</td>
+<td>QEMU/KVM x86_64, XFS</td>
+<td>Linux 6.18.64-1-lts, SwayFX</td>
+<td>Passed <a href="recovery.html">TTY2 cached package recovery</a>: downgrade, restore, cold boot and preservation of edited Sway and Zsh files.</td>
+</tr>
+<tr>
+<td>2026.11.26 installer</td>
+<td>QEMU/KVM x86_64, OVMF UEFI, virtio disk and virtual graphics</td>
+<td>Linux LTS and Zen installed, SwayFX</td>
+<td>The published ISO passed guided XFS installation and an installed desktop boot in CI. <a href="https://github.com/archelinux/archelinux/actions/runs/45910062233">Build and boot record</a></td>
+</tr>
+<tr>
+<td>2026.11.26 installer, 27 Nov 2026</td>
+<td>QEMU/KVM x86_64, OVMF UEFI, virtio disk and virtual graphics</td>
+<td>Linux 6.18.65-1-lts and 7.3.6.zen1-1 installed, SwayFX 0.6.1-3</td>
+<td>Passed a fresh XFS install and desktop boot. The installer enabled iwd, systemd-networkd, systemd-resolved and BlueZ. Both the LTS console and virtual USB <a href="recovery.html">recovery drills</a> passed. See the <a href="benchmarks.html">desktop performance baseline</a> for startup and idle measurements.</td>
+</tr>
+</tbody>
+</table>
+<h2>Physical checks</h2>
+<p>Physical desktop and USB checks ran on 27 November 2026. The Android result comes from the November 2026 file-transfer rehearsal.</p>
+<table>
+<thead>
+<tr>
+<th>Feature</th>
+<th>Hardware and environment</th>
+<th>Observed result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Graphics and external display</td>
+<td>Intel Core i3-9100, NVIDIA GeForce GTX 1650, proprietary NVIDIA driver, archelinux with Linux 6.18.65-1-lts and <code>arche-tui-stack</code> 2.0.0-42</td>
+<td>SwayFX was running with one active 1920×1080 HDMI output. Hot-plug, docks, and multiple monitors still need testing.</td>
+</tr>
+<tr>
+<td>Wired networking</td>
+<td>Intel I219-V, same installed desktop</td>
+<td>Reconnected remotely over the existing network. systemd-networkd and systemd-resolved were active.</td>
+</tr>
+<tr>
+<td>Audio</td>
+<td>Same installed desktop, PipeWire and WirePlumber</td>
+<td>WirePlumber reported a default output and its current volume. Playback and Bluetooth audio still need a listening test.</td>
+</tr>
+<tr>
+<td>Wi-Fi and Bluetooth controllers</td>
+<td>Intel AX210, Ubuntu lab host</td>
+<td>PCI Wi-Fi and USB Bluetooth controllers were detected. The archelinux desktop exposed no Bluetooth controller. Wi-Fi association and reconnect, Bluetooth pairing, and headset playback on archelinux still need testing.</td>
+</tr>
+<tr>
+<td>Android USB file transfer</td>
+<td>Redmi Note 13 Pro, File Transfer mode, <code>arche-mtp</code> on the Linux lab host</td>
+<td>Listed files, uploaded a test file, downloaded it with byte-for-byte verification, and removed the test file.</td>
+</tr>
+<tr>
+<td>Removable USB storage</td>
+<td>SanDisk 3.2Gen1, 28.7 GiB, same installed desktop as the GTX 1650 check</td>
+<td>Mounted NTFS and FAT read-only from a shell and read both directory listings. Unmounted both partitions and verified a successful SCSI eject.</td>
+</tr>
+<tr>
+<td>Laptop suspend, brightness and hybrid graphics</td>
+<td>Physical laptops and AMD graphics</td>
+<td>Awaiting model-specific tests for suspend/resume, backlight control, dock/display reconnect and hybrid graphics.</td>
+</tr>
+</tbody>
+</table>
+<h2>Test a physical machine</h2>
+<ul>
+<li>On a laptop, suspend and resume once. Check that the lock screen appears and that Wi-Fi, audio and brightness controls still work after unlocking.</li>
+<li>If you use a dock, plug it in, unplug it and reconnect it. Run <code>swaymsg -t get_outputs</code> to see which displays Sway detects, then move a window between them and check the scale.</li>
+<li>Start a screen share in the browser or meeting app you actually use. Choose an output and confirm a second participant can see it.</li>
+<li>On a hybrid-GPU laptop, repeat the display and screen-sharing checks with the external monitor attached. If Sway fails to start, switch to TTY2 with Ctrl+Alt+F2 and log in to inspect the journal with <code>journalctl -b</code>.</li>
+</ul>
+<h2>Share the result</h2>
+<p><a href="../issues/index.html">Submit a hardware report</a> with your model, GPU, kernel, release and date. Mark each feature working, limited, failed, or untested. Include a workaround when available. Reproduced results can then be linked here with their issue number.</p>
+
+</article>
+</div>
+<aside>
+
+<section class="box"><h2>Package search</h2><form class="search" action="../packages/index.html"><input type="search" name="q" aria-label="Package name or description" placeholder="Name or description"><button>Search</button></form></section>
+
+
+<section class="box directory"><h2>Documentation</h2><h3>Getting started</h3><ul><li><a href="../wiki/installation.html" >Installation guide</a></li><li><a href="../wiki/first-session.html" >Your first ten minutes in archelinux</a></li><li><a href="../wiki/verify.html" >Verify the ISO</a></li><li><a href="../wiki/about.html" >About archelinux</a></li><li><a href="../wiki/shortcuts.html" >Your first few shortcuts</a></li><li><a href="../wiki/hardware.html" aria-current="page">Hardware compatibility</a></li><li><a href="../wiki/benchmarks.html" >Desktop performance baseline</a></li></ul><h3>Your workspace</h3><ul><li><a href="../wiki/desktop.html" >SwayFX and Litho Dark</a></li><li><a href="../wiki/agent-desktops.html" >Agent desktops</a></li><li><a href="../wiki/shell.html" >The Zsh workspace</a></li><li><a href="../wiki/arch-tools.html" >Standalone tools on Arch Linux</a></li><li><a href="../wiki/configuration.html" >Packages and configuration</a></li><li><a href="../wiki/rolling-updates.html" >Rolling updates</a></li><li><a href="../wiki/recovery.html" >Recovery and maintenance</a></li><li><a href="../wiki/maintenance.html" >Recovery and local inference</a></li></ul><h3>Building archelinux</h3><ul><li><a href="../wiki/system.html" >System architecture</a></li><li><a href="../wiki/installer-internals.html" >Guided installer internals</a></li><li><a href="../wiki/build.html" >Build the ISO</a></li><li><a href="../wiki/publication.html" >CI and package signing</a></li><li><a href="../wiki/mirrors.html" >Package repository mirrors</a></li><li><a href="../wiki/security.html" >Security reports and advisories</a></li><li><a href="../wiki/acceptance.html" >Release acceptance checks</a></li><li><a href="../wiki/qemu.html" >Disposable UEFI installation acceptance</a></li></ul>
+<a href="../wiki/index.html">Browse the wiki →</a></section>
+</aside></div></main>
+<footer><a class="footbrand" href="../index.html">archelinux</a><span>Independent Arch-based distribution</span><a href="../issues/index.html">Report an issue</a><a href="../wiki/about.html">About the project</a></footer>
+</body></html>
