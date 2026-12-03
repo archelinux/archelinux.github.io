@@ -1,0 +1,393 @@
+{
+  "source": {
+    "kind": "rolling",
+    "revision": "5e27d2a6ddf5adc3505ae8313467acd43853c1a8"
+  },
+  "packages": [
+    {
+      "filename": "arche-agentic-core-2.0.0-4-any.pkg.tar.zst",
+      "sha256": "dd103bff13e1e5b9ff4e34a1b654231e188d6ce4dd6ecf776c056ba83ece2a99",
+      "name": "arche-agentic-core",
+      "base": "arche-agentic-core",
+      "description": "Local agent runtimes and opt-in inference units",
+      "version": "2.0.0-4",
+      "arch": "any",
+      "license": "GPL-3.0-only",
+      "depends": [
+        "arche-inference-defaults",
+        "python",
+        "go",
+        "uv",
+        "bun",
+        "cargo-binstall",
+        "ast-grep",
+        "tree-sitter-cli"
+      ]
+    },
+    {
+      "filename": "arche-base-2.0.0-5-any.pkg.tar.zst",
+      "sha256": "72a24847f5c2f23bec121051126e7879319399f49003573a515b2ddf496ffaad",
+      "name": "arche-base",
+      "base": "arche-base",
+      "description": "Base system, tuned XFS and dual kernels",
+      "version": "2.0.0-5",
+      "arch": "any",
+      "license": "GPL-3.0-only",
+      "depends": [
+        "arche-maintenance",
+        "base",
+        "base-devel",
+        "xfsprogs",
+        "zram-generator",
+        "pacman-contrib",
+        "git",
+        "curl",
+        "wget",
+        "polkit",
+        "openssh",
+        "linux-zen",
+        "linux-zen-headers",
+        "linux-lts",
+        "linux-lts-headers",
+        "linux-firmware",
+        "iwd",
+        "systemd",
+        "mkinitcpio",
+        "dosfstools",
+        "sudo",
+        "intel-ucode",
+        "amd-ucode"
+      ]
+    },
+    {
+      "filename": "arche-cuda-2.0.0-1-any.pkg.tar.zst",
+      "sha256": "6dc50bb34b5c028590e63558f9ea3f199bc402379957fad99911161d5917e6ac",
+      "name": "arche-cuda",
+      "base": "arche-cuda",
+      "description": "Optional NVIDIA open drivers and CUDA toolkit",
+      "version": "2.0.0-1",
+      "arch": "any",
+      "license": "GPL-3.0-only",
+      "depends": [
+        "arche-base",
+        "nvidia-open-dkms",
+        "nvidia-utils",
+        "cuda",
+        "cudnn"
+      ]
+    },
+    {
+      "filename": "arche-inference-defaults-2.0.0-4-any.pkg.tar.zst",
+      "sha256": "b0dd9ca059ace6f4ba17ab9e604a33283f74f347e72d916409d57e998b95500a",
+      "name": "arche-inference-defaults",
+      "base": "arche-agentic-core",
+      "description": "Opt-in user services for local model servers",
+      "version": "2.0.0-4",
+      "arch": "any",
+      "license": "GPL-3.0-only",
+      "depends": []
+    },
+    {
+      "filename": "arche-maintenance-2.0.0-5-any.pkg.tar.zst",
+      "sha256": "98e72d6c9424d2ffe5c9b3e02f8126bb903d63e84e37cb0ec5fdf959a824b354",
+      "name": "arche-maintenance",
+      "base": "arche-base",
+      "description": "Arche package cache retention and rollback",
+      "version": "2.0.0-5",
+      "arch": "any",
+      "license": "GPL-3.0-only",
+      "depends": [
+        "pacman-contrib",
+        "python"
+      ]
+    },
+    {
+      "filename": "arche-neovim-parsers-2.0.0-46-x86_64.pkg.tar.zst",
+      "sha256": "2e78163eec77e29ec504b810d308d173de769c0527bf0430192dbd8eccaf2bac",
+      "name": "arche-neovim-parsers",
+      "base": "arche-tui-stack",
+      "description": "Neovim parsers and highlight queries for Go, Python and Rust",
+      "version": "2.0.0-46",
+      "arch": "x86_64",
+      "license": "GPL-3.0-only / MIT",
+      "depends": [
+        "tree-sitter-python",
+        "tree-sitter-rust"
+      ]
+    },
+    {
+      "filename": "arche-swayfx-1.0.0-8-any.pkg.tar.zst",
+      "sha256": "b1a85f431b5965bbf764bf0c419e1409c254f567ce1772eab92f6ec8c17b13d4",
+      "name": "arche-swayfx",
+      "base": "arche-swayfx",
+      "description": "Rounded window corners for the archelinux SwayFX session",
+      "version": "1.0.0-8",
+      "arch": "any",
+      "license": "GPL-3.0-only",
+      "depends": [
+        "swayfx"
+      ]
+    },
+    {
+      "filename": "arche-tui-stack-2.0.0-46-x86_64.pkg.tar.zst",
+      "sha256": "eff5db6f4817f1d7a75a0e55e99336aa808bff7cf3cfa3b829ed2f284486f4f4",
+      "name": "arche-tui-stack",
+      "base": "arche-tui-stack",
+      "description": "Terminal development, Neovim and Litho Dark Sway desktop",
+      "version": "2.0.0-46",
+      "arch": "x86_64",
+      "license": "GPL-3.0-only",
+      "depends": [
+        "arche-neovim-parsers",
+        "arche-workspace-defaults",
+        "git",
+        "paru",
+        "unzip",
+        "gcc",
+        "tree-sitter-cli",
+        "tmux",
+        "foot",
+        "fzf",
+        "zoxide",
+        "direnv",
+        "ripgrep",
+        "fd",
+        "bat",
+        "git-delta",
+        "lazygit",
+        "jq",
+        "yq",
+        "eza",
+        "zsh",
+        "neovim",
+        "lua-language-server",
+        "rust-analyzer",
+        "basedpyright",
+        "go",
+        "gopls",
+        "tree-sitter-lua",
+        "tree-sitter-c",
+        "tree-sitter-vim",
+        "tree-sitter-vimdoc",
+        "tree-sitter-query",
+        "tree-sitter-python",
+        "tree-sitter-rust",
+        "grim",
+        "slurp",
+        "wl-clipboard",
+        "xclip",
+        "sway",
+        "swaybg",
+        "librsvg",
+        "swayidle",
+        "swaylock",
+        "xorg-xwayland",
+        "waybar",
+        "xdg-desktop-portal-wlr",
+        "xdg-desktop-portal-gtk",
+        "python",
+        "iproute2",
+        "fuzzel",
+        "mako",
+        "ttf-jetbrains-mono-nerd",
+        "ttf-nerd-fonts-symbols-mono",
+        "noto-fonts",
+        "noto-fonts-emoji",
+        "brightnessctl",
+        "wireplumber",
+        "playerctl",
+        "wiremix",
+        "bluez",
+        "bluez-utils",
+        "android-tools",
+        "android-udev",
+        "libmtp",
+        "fastfetch",
+        "pipewire",
+        "pipewire-pulse",
+        "pipewire-alsa"
+      ]
+    },
+    {
+      "filename": "arche-waybar-github-2.0.0-46-x86_64.pkg.tar.zst",
+      "sha256": "6662dbb40be650d08007205b49fbda9977d0c9eea5a9587750640b2d559708e9",
+      "name": "arche-waybar-github",
+      "base": "arche-tui-stack",
+      "description": "Unread GitHub pull requests and issues for Waybar",
+      "version": "2.0.0-46",
+      "arch": "x86_64",
+      "license": "GPL-3.0-only",
+      "depends": [
+        "github-cli",
+        "xdg-utils",
+        "python"
+      ]
+    },
+    {
+      "filename": "arche-workspace-defaults-2.0.0-46-x86_64.pkg.tar.zst",
+      "sha256": "21178a7132dfc4b5cd9497230c068d40fb0341241561d4e3b88a3b39b0c0982b",
+      "name": "arche-workspace-defaults",
+      "base": "arche-tui-stack",
+      "description": "Arche workspace templates, shell hooks and desktop artwork",
+      "version": "2.0.0-46",
+      "arch": "x86_64",
+      "license": "GPL-3.0-only / MIT",
+      "depends": [
+        "glibc",
+        "less",
+        "gsettings-desktop-schemas",
+        "libmtp"
+      ]
+    },
+    {
+      "filename": "arche-zsh-2026.11.22-3-any.pkg.tar.zst",
+      "sha256": "6c856a1852cb52cbb0f651d08f9b54c0968cad66f85fe4334243c15511a113f3",
+      "name": "arche-zsh",
+      "base": "arche-zsh",
+      "description": "Arche Zsh login environment with Oh My Zsh",
+      "version": "2026.11.22-3",
+      "arch": "any",
+      "license": "MIT / GPL-3.0-only",
+      "depends": [
+        "zsh",
+        "git",
+        "python",
+        "zsh-autosuggestions",
+        "zsh-completions",
+        "zsh-syntax-highlighting"
+      ]
+    },
+    {
+      "filename": "basedpyright-1.40.2-1-any.pkg.tar.zst",
+      "sha256": "45ed85e099e77a2d1e94cb727eb5a29f45452b2be4a25538f61cb5a31ab55323",
+      "name": "basedpyright",
+      "base": "basedpyright",
+      "description": "Python type checker and language server",
+      "version": "1.40.2-1",
+      "arch": "any",
+      "license": "MIT",
+      "depends": [
+        "nodejs"
+      ]
+    },
+    {
+      "filename": "beads-1.3.4-1-x86_64.pkg.tar.zst",
+      "sha256": "eee2c8f2805350cb24a8b00dd4e3c3c324beb894158f1037a67b03cf6be74529",
+      "name": "beads",
+      "base": "beads",
+      "description": "Dependency-aware task tracking with an embedded Dolt database",
+      "version": "1.3.4-1",
+      "arch": "x86_64",
+      "license": "MIT",
+      "depends": [
+        "glibc"
+      ]
+    },
+    {
+      "filename": "ccusage-20.1.2-1-x86_64.pkg.tar.zst",
+      "sha256": "3daec7a1cce5d9bc41129af0e79aa6f0a2bf9d2cd75afea7f839b641a18d78b3",
+      "name": "ccusage",
+      "base": "ccusage",
+      "description": "Token usage and estimated costs from local coding-agent logs",
+      "version": "20.1.2-1",
+      "arch": "x86_64",
+      "license": "MIT",
+      "depends": []
+    },
+    {
+      "filename": "herdr-0.9.5-1-x86_64.pkg.tar.zst",
+      "sha256": "34d57f9c942013e232b2151411fea4a62dc40917b11f33ba3d8a0e3b44b3af21",
+      "name": "herdr",
+      "base": "herdr",
+      "description": "Terminal multiplexer with coding-agent status and remote sessions",
+      "version": "0.9.5-1",
+      "arch": "x86_64",
+      "license": "Apache-2.0",
+      "depends": []
+    },
+    {
+      "filename": "lazyagents-0.2.3-1-x86_64.pkg.tar.zst",
+      "sha256": "c226d50ba9b0bf6bf82aef199f01764a55bf1411ec5a133fabdd902aab4f4aae",
+      "name": "lazyagents",
+      "base": "lazyagents",
+      "description": "Terminal UI for managing coding-agent sessions, skills and usage",
+      "version": "0.2.3-1",
+      "arch": "x86_64",
+      "license": "MIT",
+      "depends": []
+    },
+    {
+      "filename": "openspec-2.2.0-1-x86_64.pkg.tar.zst",
+      "sha256": "cf155348bb01669dc09f2d8d196d25260d5bd81c942c3d300701bc4d9aa9666a",
+      "name": "openspec",
+      "base": "openspec",
+      "description": "Project specifications and acceptance criteria for coding agents",
+      "version": "2.2.0-1",
+      "arch": "x86_64",
+      "license": "MIT",
+      "depends": [
+        "glibc"
+      ]
+    },
+    {
+      "filename": "paru-2.2.1-2-x86_64.pkg.tar.zst",
+      "sha256": "984e4e224907b0675b3d6a62a584e5661d2c387af0af733ccd307df498bfb840",
+      "name": "paru",
+      "base": "paru",
+      "description": "Feature-packed AUR helper",
+      "version": "2.2.1-2",
+      "arch": "x86_64",
+      "license": "GPL-3.0-only",
+      "depends": [
+        "base-devel",
+        "git",
+        "glibc",
+        "libgcc",
+        "pacman",
+        "libalpm.so=16-64",
+        "libcrypto.so=4-64",
+        "libssl.so=4-64"
+      ]
+    },
+    {
+      "filename": "playwright-1.65.1-1-any.pkg.tar.zst",
+      "sha256": "d18e8b42c34b8170cecb775c3ecc206cd3c11200b2b5bad70dadf66a52929447",
+      "name": "playwright",
+      "base": "playwright",
+      "description": "Browser testing CLI and JavaScript test runner",
+      "version": "1.65.1-1",
+      "arch": "any",
+      "license": "Apache-2.0",
+      "depends": [
+        "bash",
+        "nodejs"
+      ]
+    },
+    {
+      "filename": "swayfx-0.6.1-3-x86_64.pkg.tar.zst",
+      "sha256": "f998709499a7d56c291cbceeec419c06dc919baf6d2e56a0f294fcecf495ba2a",
+      "name": "swayfx",
+      "base": "swayfx",
+      "description": "Sway compositor with blur and rounded corners",
+      "version": "0.6.1-3",
+      "arch": "x86_64",
+      "license": "MIT",
+      "depends": [
+        "cairo",
+        "gdk-pixbuf2",
+        "libevdev",
+        "libinput",
+        "json-c",
+        "scenefx",
+        "systemd-libs",
+        "wayland",
+        "libxcb",
+        "libxkbcommon",
+        "pango",
+        "pcre2",
+        "ttf-font",
+        "wlroots0.20"
+      ]
+    }
+  ]
+}

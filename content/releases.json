@@ -1,0 +1,504 @@
+[
+  {
+    "tag": "rolling-20261203",
+    "title": "archelinux 2026.12.03",
+    "date": "2026-12-03",
+    "published_at": "2026-12-03T18:19:02Z",
+    "channel": "stable",
+    "assets": [
+      {
+        "name": "archelinux-2026.12.03-x86_64.iso",
+        "url": "https://github.com/archelinux/archelinux/releases/download/rolling-20261203/archelinux-2026.12.03-x86_64.iso",
+        "size": 1049657344
+      },
+      {
+        "name": "archelinux-2026.12.03-x86_64.iso.sha256",
+        "url": "https://github.com/archelinux/archelinux/releases/download/rolling-20261203/archelinux-2026.12.03-x86_64.iso.sha256",
+        "size": 99
+      },
+      {
+        "name": "archelinux-2026.12.03-x86_64.iso.sha256.sig",
+        "url": "https://github.com/archelinux/archelinux/releases/download/rolling-20261203/archelinux-2026.12.03-x86_64.iso.sha256.sig",
+        "size": 119
+      },
+      {
+        "name": "archelinux-2026.12.03-x86_64.iso.sig",
+        "url": "https://github.com/archelinux/archelinux/releases/download/rolling-20261203/archelinux-2026.12.03-x86_64.iso.sig",
+        "size": 119
+      },
+      {
+        "name": "archelinux-release-public.asc",
+        "url": "https://github.com/archelinux/archelinux/releases/download/rolling-20261203/archelinux-release-public.asc",
+        "size": 396
+      }
+    ],
+    "notes": "# archelinux rolling installer\n\nThe USB boots Linux LTS with networking firmware and starts the installer. Connect to the internet so it can fetch the software you select. Back up files on the destination disk before starting.\n\n**What you get.** New accounts use Zsh with the Oh My Zsh `bureau` prompt, autosuggestions, syntax highlighting and searchable history. The recommended installation opens an i3-style Sway desktop with Foot, LazyVim for Neovim, tmux, bat, ripgrep, fd, fzf and zoxide. The installer shows the selected tools. You can change them or clear the list for a console system. Paru, language servers, local model runtimes and CUDA are optional.\n\n**Browser setup.** If you select Firefox or Google Chrome in the installer, new sessions can open links in that browser from the desktop and terminal. If you select both, the first one in your selection sets the default.\n\n**What happens to the disk.** Arche uses XFS for the root filesystem. Choose your disk and enable LUKS in Disk configuration if you want encryption. Review which disks and partitions will be erased or formatted before confirming. Package rollback restores individual versions available in the local cache. Keep a separate backup for your files and system recovery.\n\n**Your first login.** On Sway, press Alt+Enter for Foot and Alt+D for the launcher. Use Ctrl+H/J/K/L to move between Neovim splits and tmux panes. Edit your prompt in `~/.zshrc` and your desktop shortcuts in `~/.config/sway/config`. Packages distribute templates under `/usr/share/arche`; your account owns the copies in your home directory.\n\nPhysical GPU, external-display, Wi-Fi and suspend behavior depends on the machine. Alternate consoles are available on TTY2 through TTY6.\n\nOn first launch, Neovim downloads LazyVim plugins, including Mason for language servers and editor tools. Keep the internet connection active until setup finishes. Change the default `archevim` colorscheme in `~/.config/nvim/lua/plugins/colors.lua`.\n\n**Optional bundles.** The installer fetches the selected bundles from the signed archelinux channel. Select `arche-base`, `arche-tui-stack`, `arche-agentic-core`, or `arche-cuda` in **Arche software**, or install them later with pacman. CUDA, cuDNN and NVIDIA drivers download from official Arch mirrors when selected.\n\nTwin Blades wallpaper sourced from the [dharmx/walls collection](https://github.com/dharmx/walls/blob/e8d8a42e4fbecb2cf9619995edbc7ce19610bbd8/anime/aeb9uhrbr41a1.webp).\n\n## Verify the download\n\nDownload the ISO, checksum, both signatures and release public key into a fresh directory. If the download is split, place all numbered parts together. Verify the signing-key fingerprint using a trusted source. Set `iso` to the ISO filename from the checksum file and run:\n\n```sh\niso=$(awk 'NR == 1 { print $2 }' ./*.iso.sha256)\nif [ ! -f \"$iso\" ]; then cat \"$iso\".part[0-9][0-9] > \"$iso\"; fi\ngpg --show-keys --fingerprint archelinux-release-public.asc\ngpg --import archelinux-release-public.asc\ngpg --verify \"$iso.sha256.sig\" \"$iso.sha256\"\nsha256sum -c \"$iso.sha256\"\ngpg --verify \"$iso.sig\" \"$iso\"\n```\n\nWrite the verified ISO to USB. Follow the [installation guide](https://github.com/archelinux/archelinux/blob/main/docs/getting-started.md) for the walkthrough.\n\n\n## What's Changed\n* Set default browser for guided installations by @amirhosseinghanipour in https://github.com/archelinux/archelinux/pull/21\n* Isolate the desktop smoke test session by @amirhosseinghanipour in https://github.com/archelinux/archelinux/pull/22\n\n\n**Full Changelog**: https://github.com/archelinux/archelinux/compare/rolling-20261127...rolling-20261203"
+  },
+  {
+    "tag": "rolling-20261127",
+    "title": "archelinux 2026.11.27",
+    "date": "2026-11-27",
+    "published_at": "2026-11-27T11:15:34Z",
+    "channel": "stable",
+    "assets": [
+      {
+        "name": "archelinux-2026.11.27-x86_64.iso",
+        "url": "https://github.com/archelinux/archelinux/releases/download/rolling-20261127/archelinux-2026.11.27-x86_64.iso",
+        "size": 1049657344
+      },
+      {
+        "name": "archelinux-2026.11.27-x86_64.iso.sha256",
+        "url": "https://github.com/archelinux/archelinux/releases/download/rolling-20261127/archelinux-2026.11.27-x86_64.iso.sha256",
+        "size": 99
+      },
+      {
+        "name": "archelinux-2026.11.27-x86_64.iso.sha256.sig",
+        "url": "https://github.com/archelinux/archelinux/releases/download/rolling-20261127/archelinux-2026.11.27-x86_64.iso.sha256.sig",
+        "size": 119
+      },
+      {
+        "name": "archelinux-2026.11.27-x86_64.iso.sig",
+        "url": "https://github.com/archelinux/archelinux/releases/download/rolling-20261127/archelinux-2026.11.27-x86_64.iso.sig",
+        "size": 119
+      },
+      {
+        "name": "archelinux-release-public.asc",
+        "url": "https://github.com/archelinux/archelinux/releases/download/rolling-20261127/archelinux-release-public.asc",
+        "size": 396
+      }
+    ],
+    "notes": "## Agent workflow tools\n\nChoose Worktrunk, Herdr, lazyagents, Difftastic, Playwright, OpenSpec, Beads, or ccusage under **Arche software** in the guided installer. All eight are optional, and tmux remains available. Playwright browser binaries are installed separately by each project.\n\nOn an existing installation, update and pass the names of the tools you want to pacman. For example:\n\n```sh\nsudo pacman -Syu worktrunk herdr difftastic\n```\n\nRead the [agent workflow guide](https://github.com/archelinux/archelinux/blob/629193e/docs/getting-started.md#agent-workflows) for all eight choices.\n\n## Verify the download\n\nCompare the signing-key fingerprint with the one in the [verification guide](https://archelinux.github.io/archelinux.org/wiki/verify.html). Verify the signature on the SHA-256 manifest, check the ISO against the manifest, then verify the ISO signature.\n"
+  },
+  {
+    "tag": "rolling-20261126",
+    "title": "archelinux 2026.11.26",
+    "date": "2026-11-27",
+    "published_at": "2026-11-27T00:41:09Z",
+    "channel": "stable",
+    "assets": [
+      {
+        "name": "archelinux-2026.11.26-x86_64.iso",
+        "url": "https://github.com/archelinux/archelinux/releases/download/rolling-20261126/archelinux-2026.11.26-x86_64.iso",
+        "size": 1034977280
+      },
+      {
+        "name": "archelinux-2026.11.26-x86_64.iso.sha256",
+        "url": "https://github.com/archelinux/archelinux/releases/download/rolling-20261126/archelinux-2026.11.26-x86_64.iso.sha256",
+        "size": 99
+      },
+      {
+        "name": "archelinux-2026.11.26-x86_64.iso.sha256.sig",
+        "url": "https://github.com/archelinux/archelinux/releases/download/rolling-20261126/archelinux-2026.11.26-x86_64.iso.sha256.sig",
+        "size": 119
+      },
+      {
+        "name": "archelinux-2026.11.26-x86_64.iso.sig",
+        "url": "https://github.com/archelinux/archelinux/releases/download/rolling-20261126/archelinux-2026.11.26-x86_64.iso.sig",
+        "size": 119
+      },
+      {
+        "name": "archelinux-release-public.asc",
+        "url": "https://github.com/archelinux/archelinux/releases/download/rolling-20261126/archelinux-release-public.asc",
+        "size": 396
+      }
+    ],
+    "notes": "## What changed since the November 23 installer\n\n- New installs use iwd for Wi-Fi and systemd-networkd and systemd-resolved for networking.\n- The desktop includes BlueZ, Wiremix and Android USB tools. Use `arche-mtp` to browse and transfer files from an Android phone in File Transfer mode.\n- The installer offers Firefox and Google Chrome Stable. Yazi is an optional terminal file manager with removable-drive support. The desktop advertises its dark-mode preference to apps.\n- The full workspace includes Paru, Go and its Neovim language server. Zsh is the default shell. The Sway template includes commented examples for choosing a second keyboard layout.\n- Existing installs can get the package updates through the signed stable channel with `sudo pacman -Syu`. The update preserves personal configuration and existing network settings.\n\n## Installation\n\nThe USB boots Linux LTS with networking firmware and starts the installer. Connect to the internet so it can fetch the software you select. Back up files on the destination disk before starting.\n\n**What you get.** New accounts use Zsh with the Oh My Zsh `bureau` prompt, autosuggestions, syntax highlighting and searchable history. The recommended installation opens an i3-style Sway desktop with Foot, LazyVim for Neovim, tmux, bat, ripgrep, fd, fzf and zoxide. The installer shows the selected tools. You can change them or clear the list for a console system. Paru, language servers, local model runtimes and CUDA are optional.\n\n**What happens to the disk.** Arche uses XFS for the root filesystem. Choose your disk and enable LUKS in Disk configuration if you want encryption. Review which disks and partitions will be erased or formatted before confirming. Package rollback restores individual versions available in the local cache. Keep a separate backup for your files and system recovery.\n\n**Your first login.** On Sway, press Alt+Enter for Foot and Alt+D for the launcher. Use Ctrl+H/J/K/L to move between Neovim splits and tmux panes. Edit your prompt in `~/.zshrc` and your desktop shortcuts in `~/.config/sway/config`. Packages distribute templates under `/usr/share/arche`; your account owns the copies in your home directory.\n\nPhysical GPU, external-display, Wi-Fi and suspend behavior depends on the machine. Alternate consoles are available on TTY2 through TTY6.\n\nOn first launch, Neovim downloads LazyVim plugins, including Mason for language servers and editor tools. Keep the internet connection active until setup finishes. Change the default `archevim` colorscheme in `~/.config/nvim/lua/plugins/colors.lua`.\n\n**Optional bundles.** The installer fetches the selected bundles from the signed archelinux channel. Select `arche-base`, `arche-tui-stack`, `arche-agentic-core`, or `arche-cuda` in **Arche software**, or install them later with pacman. CUDA, cuDNN and NVIDIA drivers download from official Arch mirrors when selected.\n\nTwin Blades wallpaper sourced from the [dharmx/walls collection](https://github.com/dharmx/walls/blob/e8d8a42e4fbecb2cf9619995edbc7ce19610bbd8/anime/aeb9uhrbr41a1.webp).\n\n## Verify the download\n\nDownload the ISO, checksum, both signatures and release public key into a fresh directory. If the download is split, place all numbered parts together. Verify the signing-key fingerprint using a trusted source. Set `iso` to the ISO filename from the checksum file and run:\n\n```sh\niso=$(awk 'NR == 1 { print $2 }' ./*.iso.sha256)\nif [ ! -f \"$iso\" ]; then cat \"$iso\".part[0-9][0-9] > \"$iso\"; fi\ngpg --show-keys --fingerprint archelinux-release-public.asc\ngpg --import archelinux-release-public.asc\ngpg --verify \"$iso.sha256.sig\" \"$iso.sha256\"\nsha256sum -c \"$iso.sha256\"\ngpg --verify \"$iso.sig\" \"$iso\"\n```\n\nWrite the verified ISO to USB. Follow the [installation guide](https://github.com/archelinux/archelinux/blob/main/docs/getting-started.md) for the walkthrough.\n"
+  },
+  {
+    "tag": "rolling-20261123.2",
+    "title": "archelinux 2026.11.23 (LTS installer, revision 2)",
+    "date": "2026-11-24",
+    "published_at": "2026-11-24T13:21:48Z",
+    "channel": "stable",
+    "assets": [
+      {
+        "name": "archelinux-2026.11.23-x86_64.iso",
+        "url": "https://github.com/archelinux/archelinux/releases/download/rolling-20261123.2/archelinux-2026.11.23-x86_64.iso",
+        "size": 1056997376
+      },
+      {
+        "name": "archelinux-2026.11.23-x86_64.iso.sha256",
+        "url": "https://github.com/archelinux/archelinux/releases/download/rolling-20261123.2/archelinux-2026.11.23-x86_64.iso.sha256",
+        "size": 99
+      },
+      {
+        "name": "archelinux-2026.11.23-x86_64.iso.sha256.sig",
+        "url": "https://github.com/archelinux/archelinux/releases/download/rolling-20261123.2/archelinux-2026.11.23-x86_64.iso.sha256.sig",
+        "size": 119
+      },
+      {
+        "name": "archelinux-2026.11.23-x86_64.iso.sig",
+        "url": "https://github.com/archelinux/archelinux/releases/download/rolling-20261123.2/archelinux-2026.11.23-x86_64.iso.sig",
+        "size": 119
+      },
+      {
+        "name": "archelinux-release-public.asc",
+        "url": "https://github.com/archelinux/archelinux/releases/download/rolling-20261123.2/archelinux-release-public.asc",
+        "size": 396
+      }
+    ],
+    "notes": "This 1,008 MiB installer boots Linux LTS and includes Wi-Fi firmware. Connect to the internet and select the tools you want. Before modifying the target disk, the installer verifies the signed archelinux channel. It downloads your selected desktop and tools from stable and Arch mirrors. A default installation includes Zen and LTS.\n\nThis is the second rolling snapshot dated November 23. It is 236 MiB smaller than the earlier rolling image. Existing installations can continue with `sudo pacman -Syu`. [Rolling updates](https://archelinux.github.io/archelinux.org/wiki/rolling-updates.html)\n\n### Verify before writing to USB\n\nSave this release’s ISO, checksum, both signatures and public key together in a new directory. Several snapshots share the date in the filename. Compare the public key’s fingerprint with your trusted copy of `E446 C26A 0B7B A1A6 6A3D CC9F 7EC5 6400 3573 C80B`.\n\n```sh\niso=archelinux-2026.11.23-x86_64.iso\ngpg --show-keys --fingerprint archelinux-release-public.asc\ngpg --import archelinux-release-public.asc\ngpg --verify \"$iso.sha256.sig\" \"$iso.sha256\" &&\n  sha256sum -c \"$iso.sha256\" &&\n  gpg --verify \"$iso.sig\" \"$iso\"\n```\n\nA fresh VM booted the LTS USB, installed the selected SwayFX workspace, and booted from the installed disk. The test checked the stable repository and both installed kernels. [Installation guide](https://archelinux.github.io/archelinux.org/wiki/installation.html) · [Build and VM results](https://github.com/archelinux/archelinux/actions/runs/45266235587)\n"
+  },
+  {
+    "tag": "rolling-20261123",
+    "title": "archelinux 2026.11.23",
+    "date": "2026-11-23",
+    "published_at": "2026-11-23T21:05:10Z",
+    "channel": "stable",
+    "assets": [
+      {
+        "name": "archelinux-2026.11.23-x86_64.iso",
+        "url": "https://github.com/archelinux/archelinux/releases/download/rolling-20261123/archelinux-2026.11.23-x86_64.iso",
+        "size": 1304428544
+      },
+      {
+        "name": "archelinux-2026.11.23-x86_64.iso.sha256",
+        "url": "https://github.com/archelinux/archelinux/releases/download/rolling-20261123/archelinux-2026.11.23-x86_64.iso.sha256",
+        "size": 99
+      },
+      {
+        "name": "archelinux-2026.11.23-x86_64.iso.sha256.sig",
+        "url": "https://github.com/archelinux/archelinux/releases/download/rolling-20261123/archelinux-2026.11.23-x86_64.iso.sha256.sig",
+        "size": 119
+      },
+      {
+        "name": "archelinux-2026.11.23-x86_64.iso.sig",
+        "url": "https://github.com/archelinux/archelinux/releases/download/rolling-20261123/archelinux-2026.11.23-x86_64.iso.sig",
+        "size": 119
+      },
+      {
+        "name": "archelinux-release-public.asc",
+        "url": "https://github.com/archelinux/archelinux/releases/download/rolling-20261123/archelinux-release-public.asc",
+        "size": 396
+      }
+    ],
+    "notes": "New installations enable the signed archelinux stable channel during setup. After your first login, run `sudo pacman -Syu` to upgrade Arch and archelinux packages together. If the channel was unreachable during installation, run `sudo arche-enable-rolling` once connectivity is available, then run the full upgrade.\n\nAlready running archelinux? Keep your installation. If you installed from the original 2.0.0 ISO and still use the bundled repository, follow the [one-time channel setup](https://archelinux.github.io/archelinux.org/wiki/rolling-updates.html).\n\n### Verify the ISO\n\nDownload the ISO, checksum, both detached signatures and release public key into one directory. Compare the key's fingerprint with your trusted copy of the archelinux release fingerprint, `E446 C26A 0B7B A1A6 6A3D CC9F 7EC5 6400 3573 C80B`.\n\n```sh\niso=archelinux-2026.11.23-x86_64.iso\ngpg --show-keys --fingerprint archelinux-release-public.asc\ngpg --import archelinux-release-public.asc\ngpg --verify \"$iso.sha256.sig\" \"$iso.sha256\" &&\n  sha256sum -c \"$iso.sha256\" &&\n  gpg --verify \"$iso.sig\" \"$iso\"\n```\n\nAfter verification, write the image to USB. The [installation guide](https://archelinux.github.io/archelinux.org/wiki/installation.html) covers disk selection, encryption and the SwayFX workspace.\n\nThis image passed a guided UEFI installation to a fresh XFS disk. The installer verified and activated the public rolling channel, and the installed system booted into SwayFX. [Build and boot test](https://github.com/archelinux/archelinux/actions/runs/45209151614)\n"
+  },
+  {
+    "tag": "v2.0.0",
+    "title": "archelinux 2026.11.23 (original installer)",
+    "date": "2026-11-23",
+    "published_at": "2026-11-23T11:06:40Z",
+    "channel": "stable",
+    "assets": [
+      {
+        "name": "archelinux-2026.11.23-x86_64.iso",
+        "url": "https://github.com/archelinux/archelinux/releases/download/v2.0.0/archelinux-2026.11.23-x86_64.iso",
+        "size": 1304428544
+      },
+      {
+        "name": "archelinux-2026.11.23-x86_64.iso.sha256",
+        "url": "https://github.com/archelinux/archelinux/releases/download/v2.0.0/archelinux-2026.11.23-x86_64.iso.sha256",
+        "size": 99
+      },
+      {
+        "name": "archelinux-2026.11.23-x86_64.iso.sha256.sig",
+        "url": "https://github.com/archelinux/archelinux/releases/download/v2.0.0/archelinux-2026.11.23-x86_64.iso.sha256.sig",
+        "size": 119
+      },
+      {
+        "name": "archelinux-2026.11.23-x86_64.iso.sig",
+        "url": "https://github.com/archelinux/archelinux/releases/download/v2.0.0/archelinux-2026.11.23-x86_64.iso.sig",
+        "size": 119
+      },
+      {
+        "name": "archelinux-release-public.asc",
+        "url": "https://github.com/archelinux/archelinux/releases/download/v2.0.0/archelinux-release-public.asc",
+        "size": 396
+      }
+    ],
+    "summary": "The signed 2.0.0 image is available for x86_64. The guided installer offers SwayFX, optional LUKS encryption, and a console-only setup."
+  },
+  {
+    "tag": "v2.0.0-rc2",
+    "title": "archelinux 2026.11.23 RC2",
+    "date": "2026-11-23",
+    "published_at": "2026-11-23T04:04:02Z",
+    "channel": "preview",
+    "assets": [
+      {
+        "name": "archelinux-2026.11.23-x86_64.iso",
+        "url": "https://github.com/archelinux/archelinux/releases/download/v2.0.0-rc2/archelinux-2026.11.23-x86_64.iso",
+        "size": 1304428544
+      },
+      {
+        "name": "archelinux-2026.11.23-x86_64.iso.sha256",
+        "url": "https://github.com/archelinux/archelinux/releases/download/v2.0.0-rc2/archelinux-2026.11.23-x86_64.iso.sha256",
+        "size": 99
+      },
+      {
+        "name": "archelinux-2026.11.23-x86_64.iso.sha256.sig",
+        "url": "https://github.com/archelinux/archelinux/releases/download/v2.0.0-rc2/archelinux-2026.11.23-x86_64.iso.sha256.sig",
+        "size": 119
+      },
+      {
+        "name": "archelinux-2026.11.23-x86_64.iso.sig",
+        "url": "https://github.com/archelinux/archelinux/releases/download/v2.0.0-rc2/archelinux-2026.11.23-x86_64.iso.sig",
+        "size": 119
+      },
+      {
+        "name": "archelinux-release-public.asc",
+        "url": "https://github.com/archelinux/archelinux/releases/download/v2.0.0-rc2/archelinux-release-public.asc",
+        "size": 396
+      }
+    ],
+    "summary": "The second release candidate includes the guided installer, optional software bundles and the archevim colorscheme."
+  },
+  {
+    "tag": "v2.0.0-rc1",
+    "title": "archelinux 2026.11.10 RC1",
+    "date": "2026-11-11",
+    "published_at": "2026-11-11T00:46:50Z",
+    "channel": "preview",
+    "assets": [
+      {
+        "name": "arche-agentic-core-2.0.0-1-any.pkg.tar.zst",
+        "url": "https://github.com/archelinux/archelinux/releases/download/v2.0.0-rc1/arche-agentic-core-2.0.0-1-any.pkg.tar.zst",
+        "size": 7634
+      },
+      {
+        "name": "arche-agentic-core-2.0.0-1-any.pkg.tar.zst.sig",
+        "url": "https://github.com/archelinux/archelinux/releases/download/v2.0.0-rc1/arche-agentic-core-2.0.0-1-any.pkg.tar.zst.sig",
+        "size": 119
+      },
+      {
+        "name": "arche-base-2.0.0-1-any.pkg.tar.zst",
+        "url": "https://github.com/archelinux/archelinux/releases/download/v2.0.0-rc1/arche-base-2.0.0-1-any.pkg.tar.zst",
+        "size": 8569
+      },
+      {
+        "name": "arche-base-2.0.0-1-any.pkg.tar.zst.sig",
+        "url": "https://github.com/archelinux/archelinux/releases/download/v2.0.0-rc1/arche-base-2.0.0-1-any.pkg.tar.zst.sig",
+        "size": 119
+      },
+      {
+        "name": "arche-cuda-2.0.0-1-any.pkg.tar.zst",
+        "url": "https://github.com/archelinux/archelinux/releases/download/v2.0.0-rc1/arche-cuda-2.0.0-1-any.pkg.tar.zst",
+        "size": 6736
+      },
+      {
+        "name": "arche-cuda-2.0.0-1-any.pkg.tar.zst.sig",
+        "url": "https://github.com/archelinux/archelinux/releases/download/v2.0.0-rc1/arche-cuda-2.0.0-1-any.pkg.tar.zst.sig",
+        "size": 119
+      },
+      {
+        "name": "arche-tui-stack-2.0.0-9-any.pkg.tar.zst",
+        "url": "https://github.com/archelinux/archelinux/releases/download/v2.0.0-rc1/arche-tui-stack-2.0.0-9-any.pkg.tar.zst",
+        "size": 38724
+      },
+      {
+        "name": "arche-tui-stack-2.0.0-9-any.pkg.tar.zst.sig",
+        "url": "https://github.com/archelinux/archelinux/releases/download/v2.0.0-rc1/arche-tui-stack-2.0.0-9-any.pkg.tar.zst.sig",
+        "size": 119
+      },
+      {
+        "name": "arche.db",
+        "url": "https://github.com/archelinux/archelinux/releases/download/v2.0.0-rc1/arche.db",
+        "size": 2553
+      },
+      {
+        "name": "arche.db.sig",
+        "url": "https://github.com/archelinux/archelinux/releases/download/v2.0.0-rc1/arche.db.sig",
+        "size": 119
+      },
+      {
+        "name": "arche.db.tar.gz",
+        "url": "https://github.com/archelinux/archelinux/releases/download/v2.0.0-rc1/arche.db.tar.gz",
+        "size": 2553
+      },
+      {
+        "name": "arche.db.tar.gz.sig",
+        "url": "https://github.com/archelinux/archelinux/releases/download/v2.0.0-rc1/arche.db.tar.gz.sig",
+        "size": 119
+      },
+      {
+        "name": "arche.files",
+        "url": "https://github.com/archelinux/archelinux/releases/download/v2.0.0-rc1/arche.files",
+        "size": 42587
+      },
+      {
+        "name": "arche.files.sig",
+        "url": "https://github.com/archelinux/archelinux/releases/download/v2.0.0-rc1/arche.files.sig",
+        "size": 119
+      },
+      {
+        "name": "arche.files.tar.gz",
+        "url": "https://github.com/archelinux/archelinux/releases/download/v2.0.0-rc1/arche.files.tar.gz",
+        "size": 42587
+      },
+      {
+        "name": "arche.files.tar.gz.sig",
+        "url": "https://github.com/archelinux/archelinux/releases/download/v2.0.0-rc1/arche.files.tar.gz.sig",
+        "size": 119
+      },
+      {
+        "name": "archelinux-2026.11.10-x86_64.iso.part01",
+        "url": "https://github.com/archelinux/archelinux/releases/download/v2.0.0-rc1/archelinux-2026.11.10-x86_64.iso.part01",
+        "size": 1610612736
+      },
+      {
+        "name": "archelinux-2026.11.10-x86_64.iso.part02",
+        "url": "https://github.com/archelinux/archelinux/releases/download/v2.0.0-rc1/archelinux-2026.11.10-x86_64.iso.part02",
+        "size": 928710656
+      },
+      {
+        "name": "archelinux-2026.11.10-x86_64.iso.sig",
+        "url": "https://github.com/archelinux/archelinux/releases/download/v2.0.0-rc1/archelinux-2026.11.10-x86_64.iso.sig",
+        "size": 119
+      },
+      {
+        "name": "archelinux-release.asc",
+        "url": "https://github.com/archelinux/archelinux/releases/download/v2.0.0-rc1/archelinux-release.asc",
+        "size": 396
+      },
+      {
+        "name": "basedpyright-bin-1.40.2-1-any.pkg.tar.zst",
+        "url": "https://github.com/archelinux/archelinux/releases/download/v2.0.0-rc1/basedpyright-bin-1.40.2-1-any.pkg.tar.zst",
+        "size": 6465271
+      },
+      {
+        "name": "basedpyright-bin-1.40.2-1-any.pkg.tar.zst.sig",
+        "url": "https://github.com/archelinux/archelinux/releases/download/v2.0.0-rc1/basedpyright-bin-1.40.2-1-any.pkg.tar.zst.sig",
+        "size": 119
+      },
+      {
+        "name": "bun-bin-1.4.4-1-x86_64.pkg.tar.zst",
+        "url": "https://github.com/archelinux/archelinux/releases/download/v2.0.0-rc1/bun-bin-1.4.4-1-x86_64.pkg.tar.zst",
+        "size": 50550634
+      },
+      {
+        "name": "bun-bin-1.4.4-1-x86_64.pkg.tar.zst.sig",
+        "url": "https://github.com/archelinux/archelinux/releases/download/v2.0.0-rc1/bun-bin-1.4.4-1-x86_64.pkg.tar.zst.sig",
+        "size": 119
+      },
+      {
+        "name": "e2e-fuzzel-neovim.png",
+        "url": "https://github.com/archelinux/archelinux/releases/download/v2.0.0-rc1/e2e-fuzzel-neovim.png",
+        "size": 80871
+      },
+      {
+        "name": "e2e-live-desktop.png",
+        "url": "https://github.com/archelinux/archelinux/releases/download/v2.0.0-rc1/e2e-live-desktop.png",
+        "size": 19416
+      },
+      {
+        "name": "e2e-storage-terminal.png",
+        "url": "https://github.com/archelinux/archelinux/releases/download/v2.0.0-rc1/e2e-storage-terminal.png",
+        "size": 60628
+      },
+      {
+        "name": "install-test.log",
+        "url": "https://github.com/archelinux/archelinux/releases/download/v2.0.0-rc1/install-test.log",
+        "size": 549133
+      },
+      {
+        "name": "SHA256SUMS",
+        "url": "https://github.com/archelinux/archelinux/releases/download/v2.0.0-rc1/SHA256SUMS",
+        "size": 2784
+      },
+      {
+        "name": "SHA256SUMS.sig",
+        "url": "https://github.com/archelinux/archelinux/releases/download/v2.0.0-rc1/SHA256SUMS.sig",
+        "size": 119
+      }
+    ],
+    "summary": "The first 2.0.0 candidate introduces the terminal workspace and records the results of installed-system tests with the Zen and LTS kernels."
+  },
+  {
+    "tag": "rolling-20260725",
+    "title": "archelinux 2026.07.25",
+    "date": "2026-07-25",
+    "published_at": "2026-07-25T23:17:50Z",
+    "channel": "stable",
+    "assets": [
+      {
+        "name": "archelinux-2026.07.25-x86_64.iso",
+        "url": "https://github.com/archelinux/archelinux/releases/download/rolling-20260725/archelinux-2026.07.25-x86_64.iso",
+        "size": 1048608768
+      },
+      {
+        "name": "archelinux-2026.07.25-x86_64.iso.sha256",
+        "url": "https://github.com/archelinux/archelinux/releases/download/rolling-20260725/archelinux-2026.07.25-x86_64.iso.sha256",
+        "size": 99
+      },
+      {
+        "name": "archelinux-2026.07.25-x86_64.iso.sha256.sig",
+        "url": "https://github.com/archelinux/archelinux/releases/download/rolling-20260725/archelinux-2026.07.25-x86_64.iso.sha256.sig",
+        "size": 566
+      },
+      {
+        "name": "archelinux-2026.07.25-x86_64.iso.sig",
+        "url": "https://github.com/archelinux/archelinux/releases/download/rolling-20260725/archelinux-2026.07.25-x86_64.iso.sig",
+        "size": 566
+      },
+      {
+        "name": "archelinux-release-public.asc",
+        "url": "https://github.com/archelinux/archelinux/releases/download/rolling-20260725/archelinux-release-public.asc",
+        "size": 1672
+      }
+    ]
+  },
+  {
+    "tag": "rolling-20250812",
+    "title": "archelinux 2025.08.12",
+    "date": "2025-08-12",
+    "published_at": "2025-08-12T21:54:06Z",
+    "channel": "stable",
+    "assets": [
+      {
+        "name": "archelinux-2025.08.12-x86_64.iso",
+        "url": "https://github.com/archelinux/archelinux/releases/download/rolling-20250812/archelinux-2025.08.12-x86_64.iso",
+        "size": 1055948800
+      },
+      {
+        "name": "archelinux-2025.08.12-x86_64.iso.sha256",
+        "url": "https://github.com/archelinux/archelinux/releases/download/rolling-20250812/archelinux-2025.08.12-x86_64.iso.sha256",
+        "size": 99
+      },
+      {
+        "name": "archelinux-2025.08.12-x86_64.iso.sha256.sig",
+        "url": "https://github.com/archelinux/archelinux/releases/download/rolling-20250812/archelinux-2025.08.12-x86_64.iso.sha256.sig",
+        "size": 566
+      },
+      {
+        "name": "archelinux-2025.08.12-x86_64.iso.sig",
+        "url": "https://github.com/archelinux/archelinux/releases/download/rolling-20250812/archelinux-2025.08.12-x86_64.iso.sig",
+        "size": 566
+      },
+      {
+        "name": "archelinux-release-public.asc",
+        "url": "https://github.com/archelinux/archelinux/releases/download/rolling-20250812/archelinux-release-public.asc",
+        "size": 1672
+      }
+    ]
+  },
+  {
+    "tag": "v2025.07.26",
+    "title": "archelinux 2025.07.26",
+    "date": "2025-07-26",
+    "published_at": "2025-07-26T18:35:51Z",
+    "channel": "stable",
+    "assets": [
+      {
+        "name": "arche-linux-public-key.asc",
+        "url": "https://github.com/archelinux/archelinux/releases/download/v2025.07.26/arche-linux-public-key.asc",
+        "size": 4020
+      },
+      {
+        "name": "archelinux-2025.07.26-x86_64.iso",
+        "url": "https://github.com/archelinux/archelinux/releases/download/v2025.07.26/archelinux-2025.07.26-x86_64.iso",
+        "size": 581251072
+      },
+      {
+        "name": "sha256sums.txt",
+        "url": "https://github.com/archelinux/archelinux/releases/download/v2025.07.26/sha256sums.txt",
+        "size": 99
+      },
+      {
+        "name": "sha256sums.txt.sig",
+        "url": "https://github.com/archelinux/archelinux/releases/download/v2025.07.26/sha256sums.txt.sig",
+        "size": 119
+      }
+    ]
+  }
+]

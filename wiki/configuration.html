@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Packages and configuration · archelinux</title>
+<meta name="description" content="Packages and configuration for the archelinux distribution.">
+<link rel="icon" href="../assets/arche-logo.svg"><link rel="stylesheet" href="../style.css">
+<link rel="alternate" type="application/atom+xml" title="archelinux releases" href="../news/feed.xml">
+<link rel="canonical" href="https://archelinux.github.io/wiki/configuration.html">
+</head><body>
+<a class="skip" href="#main">Skip to content</a>
+<header><div class="mast"><a class="brand" aria-label="archelinux home" href="../index.html"><img src="../assets/arche-logo.svg" alt="">arche<span>linux</span></a>
+<nav aria-label="Primary">
+<a href="../index.html" >Home</a>
+<a href="../packages/index.html" >Packages</a>
+<a href="../wiki/index.html" aria-current="location">Wiki</a>
+<a href="../news/index.html" >News</a>
+<a href="../community/index.html" >Forum</a>
+<a href="../download/index.html" >Download</a></nav></div></header>
+<main id="main">
+<div class="crumb"><a href="../index.html">Home</a> / <a href="index.html">Wiki</a> / Packages and configuration</div>
+<div class="layout"><div class="column">
+<article class="prose">
+<h1>Packages and configuration</h1>
+
+<table>
+<thead>
+<tr>
+<th>Package</th>
+<th>Contents</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>arche-base</code></td>
+<td>Base development tools, both kernels, firmware, XFS, ZRAM, NetworkManager, cache retention and rollback</td>
+</tr>
+<tr>
+<td><code>arche-tui-stack</code></td>
+<td>Sway, top Waybar, Fuzzel, Mako, fonts/audio controls, tmux, terminals, CLI tools, shells, Neovim and preinstalled language servers</td>
+</tr>
+<tr>
+<td><code>arche-agentic-core</code></td>
+<td>uv, Bun from Arch extra, cargo-binstall, ast-grep, tree-sitter-cli, disabled inference user units</td>
+</tr>
+<tr>
+<td><code>arche-cuda</code></td>
+<td>Optional nvidia-open-dkms, nvidia-utils, Arch's <code>cuda</code> toolkit and cudnn</td>
+</tr>
+</tbody>
+</table>
+<p><code>pkgs/*/PKGBUILD</code> are the canonical dependency lists. <code>packages.x86_64</code> defines the live console image. The ISO carries the optional arche-cuda metapackage in its local repository. The driver, toolkit and cuDNN download from Arch mirrors when selected. <code>arche-maintenance</code> provides <code>paccache-hook</code> with a locally maintained hook backed by <code>pacman-contrib</code>; there is no additional AUR hook dependency.</p>
+<p>Live configuration overrides and package-owned files are linked into package sources with SHA-256 checksums. Package-owned <code>/usr</code> files live in <code>pkgs/*/files/</code>, outside the live overlay, so archiso does not pre-create files that pacman must install. After changing an overlay source, update its PKGBUILD checksum (<code>updpkgsums</code> from <code>pacman-contrib</code>). Package templates live under <code>/usr/share/arche/skel</code> to avoid colliding with Bash-owned skeleton files. The installer copies these into <code>/etc/skel</code> before creating the user. Installing metapackages on an existing Arch system does not overwrite user dotfiles; copy the templates explicitly.</p>
+<p>The TUI package generates <code>zoxide init --cmd cd SHELL</code> and <code>direnv hook SHELL</code> once at build time and compiles the Zsh hook loader. Shell startup sources those files, sets <code>EDITOR=nvim</code> and <code>FZF_DEFAULT_COMMAND</code>, when the relevant tools are installed. The guided install initializes Oh My Zsh before loading these hooks. Rebuild the package when upgrading hook generators to refresh their output. Interactive prompt hooks still perform the intended directory tracking and environment checks.</p>
+<p>Neovim starts LazyVim with the dark <code>archevim</code> colorscheme. On first launch, lazy.nvim downloads plugins into the user’s data directory. Language servers are selected through the installer and use Neovim’s LSP API. Lua, C, Vim, Vimdoc, query, Python and Rust parsers are installed; Python and Rust have baseline highlight queries. Other filetypes retain standard syntax highlighting; Go has its preinstalled LSP. Inside Wayland, Neovim uses wl-copy/wl-paste for system clipboard synchronization. In console/SSH sessions, OSC 52 copies through supported terminals/tmux and paste uses the local yank register. Ctrl-h/j/k/l navigates Neovim windows and adjacent tmux panes.</p>
+
+</article>
+</div>
+<aside>
+
+<section class="box"><h2>Package search</h2><form class="search" action="../packages/index.html"><input type="search" name="q" aria-label="Package name or description" placeholder="Name or description"><button>Search</button></form></section>
+
+
+<section class="box directory"><h2>Documentation</h2><h3>Getting started</h3><ul><li><a href="../wiki/installation.html" >Installation guide</a></li><li><a href="../wiki/first-session.html" >Your first ten minutes in archelinux</a></li><li><a href="../wiki/verify.html" >Verify the ISO</a></li><li><a href="../wiki/about.html" >About archelinux</a></li><li><a href="../wiki/shortcuts.html" >Your first few shortcuts</a></li><li><a href="../wiki/hardware.html" >Hardware compatibility</a></li><li><a href="../wiki/benchmarks.html" >Desktop performance baseline</a></li></ul><h3>Your workspace</h3><ul><li><a href="../wiki/desktop.html" >SwayFX and Litho Dark</a></li><li><a href="../wiki/agent-desktops.html" >Agent desktops</a></li><li><a href="../wiki/shell.html" >The Zsh workspace</a></li><li><a href="../wiki/arch-tools.html" >Standalone tools on Arch Linux</a></li><li><a href="../wiki/configuration.html" aria-current="page">Packages and configuration</a></li><li><a href="../wiki/rolling-updates.html" >Rolling updates</a></li><li><a href="../wiki/recovery.html" >Recovery and maintenance</a></li><li><a href="../wiki/maintenance.html" >Recovery and local inference</a></li></ul><h3>Building archelinux</h3><ul><li><a href="../wiki/system.html" >System architecture</a></li><li><a href="../wiki/installer-internals.html" >Guided installer internals</a></li><li><a href="../wiki/build.html" >Build the ISO</a></li><li><a href="../wiki/publication.html" >CI and package signing</a></li><li><a href="../wiki/mirrors.html" >Package repository mirrors</a></li><li><a href="../wiki/security.html" >Security reports and advisories</a></li><li><a href="../wiki/acceptance.html" >Release acceptance checks</a></li><li><a href="../wiki/qemu.html" >Disposable UEFI installation acceptance</a></li></ul>
+<a href="../wiki/index.html">Browse the wiki →</a></section>
+</aside></div></main>
+<footer><a class="footbrand" href="../index.html">archelinux</a><span>Independent Arch-based distribution</span><a href="../issues/index.html">Report an issue</a><a href="../wiki/about.html">About the project</a></footer>
+</body></html>

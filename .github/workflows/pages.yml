@@ -1,64 +1,55 @@
 name: Publish root website
-
 on:
   push:
     branches: [pages]
   schedule:
     - cron: '31 */6 * * *'
   workflow_dispatch:
-
 permissions:
   contents: read
-
+  pages: write
+  id-token: write
 concurrency:
   group: github-pages
   cancel-in-progress: false
-
 jobs:
   build:
     runs-on: ubuntu-latest
+    outputs:
+      artifact: ${{ steps.name.outputs.artifact }}
     steps:
       - uses: actions/checkout@v4
-        with:
-          repository: archelinux/archelinux.org
-          ref: main
-          persist-credentials: false
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
       - run: python -m pip install -r requirements.txt
-      - name: Build and validate the root site
+      - name: Refresh and verify public metadata
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           python -m unittest discover -s tests
           python scripts/sync_metadata.py
-          python - <<'PY'
-          from pathlib import Path
-
-          previous = 'https://archelinux.github.io/archelinux.org/'
-          canonical = 'https://archelinux.github.io/'
-          for path in (Path('scripts/release_feed.py'), Path('llms.txt')):
-              text = path.read_text()
-              path.write_text(text.replace(previous, canonical))
-          PY
           python scripts/build.py
           python scripts/check_site.py
-          mkdir public
-          cp -r index.html llms.txt style.css assets community docs download issues news packages wiki LICENSE public/
+      - uses: actions/configure-pages@v5
+      - name: Stage public pages and assets
+        run: |
+          python scripts/stage_site.py public
+          python scripts/stage_mirror.py public/mirror/stable
+      - id: name
+        run: echo "artifact=site-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-pages-artifact@v5
         with:
+          name: ${{ steps.name.outputs.artifact }}
           path: public
-
   deploy:
     needs: build
     runs-on: ubuntu-latest
-    permissions:
-      pages: write
-      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.publish.outputs.page_url }}
     steps:
       - id: publish
         uses: actions/deploy-pages@v5
+        with:
+          artifact_name: ${{ needs.build.outputs.artifact }}
