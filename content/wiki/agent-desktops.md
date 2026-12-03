@@ -8,7 +8,7 @@ Give an agent its own Linux desktop while you keep using yours. Each task gets s
 
 A new desktop starts empty. This walkthrough uses a terminal so you can try the viewer before connecting an AI agent.
 
-1. Select **arche-agent-desktop** under **Arche software** in the installer. On an existing Archelinux system, install it from the stable package repository with:
+1. On installation media that lists **arche-agent-desktop** under **Arche software**, select it there. On an existing system or after installing from older media, get it from the [stable package repository](rolling-updates.html) with:
 
    ```sh
    sudo pacman -Syu arche-agent-desktop
