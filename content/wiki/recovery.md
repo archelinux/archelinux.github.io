@@ -4,7 +4,7 @@ If the desktop stops starting after an update, use a text console to check the u
 
 ## Recover from the installed system
 
-1. Switch to **Ctrl+Alt+F2** and sign in. TTY2 through TTY6 work independently of Sway. If the current kernel cannot boot and the LTS entry is installed, select **Archelinux (linux-lts)** from the boot menu and retry.
+1. Switch to **Ctrl+Alt+F2** and sign in. TTY2 through TTY6 work independently of Sway. If the current kernel cannot boot and the LTS entry is installed, open **Advanced options for archelinux** in the boot menu, select the LTS entry and retry. On a Btrfs install, the same menu lists the Snapper snapshots, which boot an earlier state.
 2. Check the package transaction and the current boot's warnings:
 
        tail -n 60 /var/log/pacman.log

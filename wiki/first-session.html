@@ -28,19 +28,19 @@
   <figcaption id="clip-caption">Ctrl+H and Ctrl+L move between Neovim splits and tmux panes. The silent recording shows each key on screen.</figcaption>
 </figure>
 
-<p>This walkthrough uses the recommended SwayFX, Foot, tmux and Neovim workspace.
-Super is the key with the Windows or Command symbol. Return means Enter.
+<p>This walkthrough uses the recommended Sway, Foot, tmux and Neovim workspace.
+These shortcuts use the Alt key (Sway’s Mod1). Older configurations may use the Super key. Return means Enter.
 You can read the guide and use the terminal offline. The first normal Neovim
 launch needs internet access to install LazyVim and its plugins.</p>
 <h2>Open the guide and a terminal</h2>
-<p>With arche-workspace-defaults 2.0.0-41 or newer, press <strong>Super+D</strong>, type
+<p>With arche-workspace-defaults 2.0.0-41 or newer, press <strong>Alt+D</strong>, type
 <strong>First Session</strong>, and press <strong>Return</strong>. Fuzzel opens this guide in Foot.
 Use <strong>Space</strong> to page down, <strong>b</strong> to go back, <strong>/</strong> to search, and <strong>q</strong> to
 close the guide. From a shell or a recovery console, open the same file with:</p>
 <pre><code>less /usr/share/doc/arche-workspace-defaults/first-session.md
 </code></pre>
-<p>Press <strong>Super+Return</strong> to open a second terminal. Use <strong>Super+H</strong> and
-<strong>Super+L</strong> to move between tiles to the left and right. The thin highlight
+<p>Press <strong>Alt+Return</strong> to open a second terminal. Use <strong>Alt+H</strong> and
+<strong>Alt+L</strong> to move between tiles to the left and right. The thin highlight
 marks the focused window. Keep the guide open in one tile while you work in
 the other.</p>
 <h2>Build a two-pane work session</h2>
@@ -67,12 +67,14 @@ followed by an arrow key between tmux panes in this mode.</p>
 practice already exists, attach to it instead of starting another.</p>
 <h2>Give yourself a shortcut</h2>
 <p>Your copy of the Sway configuration lives at <strong>~/.config/sway/config</strong>.
+It starts with a line that loads the packaged defaults, and anything you add
+below that line overrides them.
 Choose an unused chord. For example, the shipped configuration leaves
-<strong>Super+F10</strong> free. To open Foot with it, add this one line to your copy:</p>
+<strong>Alt+F10</strong> free. To open Foot with it, add this one line to your copy:</p>
 <pre><code>bindsym $mod+F10 exec foot
 </code></pre>
-<p>Save the file, press <strong>Super+Shift+C</strong> to reload Sway, then press
-<strong>Super+F10</strong> to try it. To undo the change, remove that line and reload.
+<p>Save the file, press <strong>Alt+Shift+C</strong> to reload Sway, then press
+<strong>Alt+F10</strong> to try it. To undo the change, remove that line and reload.
 The packaged template lives under <strong>/usr/share/arche/skel</strong>. Package updates
 can replace the template; your own configuration belongs in your home
 directory.</p>
@@ -88,17 +90,17 @@ directory.</p>
 <tbody>
 <tr>
 <td>Sway</td>
-<td>Super+D</td>
+<td>Alt+D</td>
 <td>Find an application by name in Fuzzel</td>
 </tr>
 <tr>
 <td>Sway</td>
-<td>Super+Return</td>
+<td>Alt+Return</td>
 <td>Open Foot</td>
 </tr>
 <tr>
 <td>Sway</td>
-<td>Super+H/J/K/L</td>
+<td>Alt+H/J/K/L</td>
 <td>Focus a tile left/down/up/right</td>
 </tr>
 <tr>
@@ -108,8 +110,18 @@ directory.</p>
 </tr>
 <tr>
 <td>Sway</td>
-<td>Super+Shift+C</td>
+<td>Alt+Shift+C</td>
 <td>Apply a saved configuration edit</td>
+</tr>
+<tr>
+<td>Sway</td>
+<td>Super+Space</td>
+<td>Cycle through your configured keyboard layouts</td>
+</tr>
+<tr>
+<td>Waybar</td>
+<td>Click volume, network or Bluetooth</td>
+<td>Open Wiremix, iwctl or bluetoothctl in Foot</td>
 </tr>
 <tr>
 <td>Desktop</td>
