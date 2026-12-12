@@ -1,8 +1,8 @@
 # archelinux
 
-> archelinux is an independent, rolling-release Arch-based workstation for x86_64. Its recommended desktop uses SwayFX and Waybar with Foot, Zsh, tmux, and Neovim. You can choose your tools at installation and edit the configuration files in your home directory.
+> archelinux is an independent, rolling-release Arch-based workstation for x86_64. Its recommended desktop uses SwayFX and Waybar with Foot, Zsh, tmux, and Neovim. The installer also offers the other archinstall desktops, such as GNOME and KDE Plasma, with their stock configuration. You can choose your tools at installation and edit the configuration files in your home directory.
 
-The signed installation ISO boots Linux LTS and needs internet access to fetch packages. The installer offers XFS with optional LUKS encryption and can install a console-only system. System updates use pacman with Arch repositories and the signed archelinux stable channel.
+The signed installation ISO boots Linux LTS and needs internet access to fetch packages. The installer offers XFS, Btrfs with snapshots, or ext4, with optional LUKS encryption, and can install a console-only system. System updates use pacman with Arch repositories and the signed archelinux stable channel.
 
 Optional developer tooling includes `arche-agentic-core`. It supplies development runtimes, code search tools, and opt-in user services for Ollama and llama.cpp. Local inference services are disabled by default.
 
