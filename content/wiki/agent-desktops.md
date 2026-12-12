@@ -8,7 +8,7 @@ Give an agent its own Linux desktop while you keep using yours. Each task gets s
 
 A new desktop starts empty. This walkthrough uses a terminal so you can try the viewer before connecting an AI agent.
 
-1. On installation media that lists **arche-agent-desktop** under **Arche software**, select it there. On an existing system or after installing from older media, get it from the [stable package repository](rolling-updates.html) with:
+1. On installation media that lists **arche-agent-desktop** under **Software**, select it there. On an existing system or after installing from older media, get it from the [stable package repository](rolling-updates.html) with:
 
    ```sh
    sudo pacman -Syu arche-agent-desktop
@@ -21,9 +21,9 @@ A new desktop starts empty. This walkthrough uses a terminal so you can try the 
    arche-agent-desktop launch "$desktop" -- foot
    ```
 
-3. Press **Super+Shift+A**. Super is the Windows or Command key. Select **First desktop**, then **Watch**. The viewer opens as a regular Sway tile. You can move it to another workspace or make it full screen with your usual Sway shortcuts.
+3. Press **Alt+Shift+A**. On configurations from 2.0.0 and earlier, use **Super+Shift+A**, where Super is the Windows or Command key. Select **First desktop**, then **Watch**. The viewer opens as a regular Sway tile. You can move it to another workspace or make it full screen with your usual Sway shortcuts.
 
-4. Close the viewer with **Super+Shift+Q** while its tile is focused, then open **Watch** again. Foot is still there. To end the task and free its resources, run:
+4. Close the viewer with **Alt+Shift+Q** while its tile is focused, then open **Watch** again. Foot is still there. To end the task and free its resources, run:
 
    ```sh
    arche-agent-desktop stop "$desktop"

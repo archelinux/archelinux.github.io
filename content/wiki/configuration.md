@@ -2,9 +2,11 @@
 
 | Package | Contents |
 | --- | --- |
-| `arche-base` | Base development tools, both kernels, firmware, XFS, ZRAM, NetworkManager, cache retention and rollback |
-| `arche-tui-stack` | Sway, top Waybar, Fuzzel, Mako, fonts/audio controls, tmux, terminals, CLI tools, shells, Neovim and preinstalled language servers |
+| `arche-base` | Base development tools, both kernels, firmware, XFS, ZRAM, iwd, cache retention and rollback |
+| `paru` | AUR helper built against Arch’s current pacman libraries |
+| `arche-tui-stack` | Paru, Sway, top Waybar, Fuzzel, Mako, fonts/audio controls, tmux, Foot, CLI tools, shells, Neovim and preinstalled language servers |
 | `arche-agentic-core` | uv, Bun from Arch extra, cargo-binstall, ast-grep, tree-sitter-cli, disabled inference user units |
+| `arche-agent-desktop` | Private software-rendered Sway, local detachable viewer, and scoped computer-use sockets |
 | `arche-cuda` | Optional nvidia-open-dkms, nvidia-utils, Arch's `cuda` toolkit and cudnn |
 
 `pkgs/*/PKGBUILD` are the canonical dependency lists. `packages.x86_64` defines the live console image. The ISO carries the optional arche-cuda metapackage in its local repository. The driver, toolkit and cuDNN download from Arch mirrors when selected. `arche-maintenance` provides `paccache-hook` with a locally maintained hook backed by `pacman-contrib`; there is no additional AUR hook dependency.

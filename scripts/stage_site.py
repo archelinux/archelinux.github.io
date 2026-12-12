@@ -21,7 +21,7 @@ def redirect_page(destination):
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Archelinux has moved</title>
+<title>archelinux has moved</title>
 <link rel="canonical" href="{href}">
 <script>location.replace({target} + location.search + location.hash)</script>
 <meta http-equiv="refresh" content="0;url={href}">
