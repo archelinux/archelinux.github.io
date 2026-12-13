@@ -11,6 +11,8 @@ Optional developer tooling includes `arche-agentic-core`. It supplies developmen
 - [Download](https://archelinux.github.io/download/): Current stable installation ISO and verification files.
 - [Installation guide](https://archelinux.github.io/wiki/installation.html): Network setup, disk choices, and software selection.
 - [Verify the ISO](https://archelinux.github.io/wiki/verify.html): Release key, signatures, and checksums.
+- [Tunnel setup guide](https://archelinux.github.io/wiki/tunnel.html): Optional tunnel through your own Xray server with a kill switch, and what it does not hide.
+- [Tunnel technical reference](https://archelinux.github.io/wiki/tunnel-internals.html): Boot order, nftables rules, routing, limits and the leak test.
 - [First session](https://archelinux.github.io/wiki/first-session.html): Desktop, terminal, and editor basics.
 - [Agent desktops](https://archelinux.github.io/wiki/agent-desktops.html): Start a private desktop, attach a viewer, and connect a computer-use driver.
 - [Hardware notes](https://archelinux.github.io/wiki/hardware.html): Graphics and hardware considerations.
