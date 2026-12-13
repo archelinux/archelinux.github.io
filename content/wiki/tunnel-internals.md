@@ -392,7 +392,7 @@ The services that wait for NetworkManager, connman or netctl to be online get th
 | `arche-tunnel off` | Removes the settings and the kill switch, and goes back to normal networking |
 | `arche-tunnel apply [--boot]` | Writes the rules again. Used at boot and by pacman |
 
-`set --offline` and `off --offline` only change files. The installer uses the first one inside the new system. `set`, `status`, `off` and `apply` need root.
+`set --offline` and `off --offline` only change files. The installer uses the first one inside the new system. `off --offline` refuses to run on a computer whose tunnel is active. `set`, `status`, `off` and `apply` need root.
 
 `status` ends with one of these exit codes:
 

@@ -397,7 +397,7 @@ ConditionPathExists=!/etc/arche-tunnel
 </tr>
 </tbody>
 </table>
-<p><code>set --offline</code> and <code>off --offline</code> only change files. The installer uses the first one inside the new system. <code>set</code>, <code>status</code>, <code>off</code> and <code>apply</code> need root.</p>
+<p><code>set --offline</code> and <code>off --offline</code> only change files. The installer uses the first one inside the new system. <code>off --offline</code> refuses to run on a computer whose tunnel is active. <code>set</code>, <code>status</code>, <code>off</code> and <code>apply</code> need root.</p>
 <p><code>status</code> ends with one of these exit codes:</p>
 <ul>
 <li><strong>0:</strong> The kill switch is active and Xray is attached. The server may still be unreachable.</li>
