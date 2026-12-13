@@ -273,7 +273,7 @@ The files are named `00-arche-tunnel-ether.network` and `00-arche-tunnel-wlan.ne
 
 ### MAC addresses
 
-**Ethernet.** `00-arche-tunnel-ether.link` sets `MACAddressPolicy=random`. The address changes each time the interface appears, normally once per boot. When you turn the tunnel on in a running system, `arche-tunnel set` gives each Ethernet interface that still uses its factory address a random one.
+**Ethernet.** `00-arche-tunnel-ether.link` sets `MACAddressPolicy=random`. The address changes each time the interface appears, normally once per boot. When you turn the tunnel on in a running system, `arche-tunnel set` gives every Ethernet interface a new random address, also if it already had one that you or another program set. `arche-tunnel off` gives the factory address back. An address used without the tunnel is therefore never used with it, and the other way round. If an interface doesn't accept a new address, it stays off while the tunnel is on.
 
 **Wi-Fi.** iwd runs with its own configuration, and `/etc/iwd/main.conf` is not read:
 
@@ -432,6 +432,7 @@ Programs ask systemd-networkd and systemd-resolved for information all the time,
 | The rules file is missing | It is made again from the settings at boot |
 | The disk is full at boot | The rules on the disk are loaded with the mark they have |
 | The kill switch unit is masked, or the kernel refuses the rules | No rules are loaded. The four network services don't start, so the network stays down. Another program run by root could still bring it up |
+| `arche-tunnel set` is interrupted | Once the block from step 3 is loaded, nothing gets around the tunnel, also after an update. Run `set` or `off` again, or restart the computer: it then starts with the tunnel on. Before step 3, traffic goes out as it did before. Check `status` |
 | `arche-tunnel off` is interrupted | In steps 1 to 4, everything stays blocked, also after a restart. In step 5, traffic can go out directly. Check `status` and run it again |
 
 ## Upgrade and removal
@@ -523,7 +524,7 @@ The test fails if the machine sends anything except these:
 - DHCP with only the options of the anonymity profile
 - connections to the server that begin as REALITY connections do
 
-It also fails if the host name, the machine ID or the factory MAC address appears, if the MAC address or the mark stays the same between boots, or if a boot with a broken kill switch sends a single frame. For Wi-Fi, the handshake is allowed as well, and the recording has no scanning or joining frames.
+It also fails if the host name, the machine ID or the factory MAC address appears, if the MAC address or the mark stays the same between boots, if an address appears both with and without the tunnel anywhere in the test, or if a boot with a broken kill switch sends a single frame. For Wi-Fi, the handshake is allowed as well, and the recording has no scanning or joining frames.
 
 One part checks only that the commands work, and doesn't record frames. It interrupts `set` and `off` while the network services and their sockets are stopped, and runs them again. It also turns the tunnel on and off eight times while programs look up names and ask for the state of the network. The network, its sockets and the tunnel must work again each time.
 

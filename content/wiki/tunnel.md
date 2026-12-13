@@ -218,7 +218,7 @@ iwctl station wlan0 connect "NETWORK NAME"
 
 Use the device name from the first command if it is not `wlan0`. On an installed system, put `sudo` in front if your user may not change the network. The last command asks for the Wi-Fi password. The network is saved, and the computer joins it again by itself.
 
-Wi-Fi gets a new random MAC address each time the Wi-Fi service starts, normally once per start of the computer. Until then, every network you join sees the same address. Restart the computer between two networks that must not recognize it.
+Wi-Fi gets a new random MAC address each time the Wi-Fi service starts, normally once per start of the computer. An address that you set yourself is replaced too, so that an address used without the tunnel never appears with it. Until then, every network you join sees the same address. Restart the computer between two networks that must not recognize it.
 
 ## Check that it works
 
@@ -326,10 +326,11 @@ Read the whole message. The ones in this table tell you whether traffic is block
 | Message | What it means, and what to do |
 | --- | --- |
 | `The tunnel is NOT on. Traffic goes out directly.` | The settings could not be written, or the kill switch could not be loaded. Disconnect from the network first. The lines above the message give the reason. If you updated the kernel and haven't restarted since, restart the computer, then run `sudo arche-tunnel set` again. |
-| `cannot stop the network services. Everything stays blocked; run the same command again.` | Nothing gets out. Run the same command again. |
-| A service `did not start. The kill switch is active, so nothing gets around the tunnel.` | Run `sudo arche-tunnel set` again, or restart the computer. |
+| `The kill switch still blocks everything outside the tunnel.` | Nothing gets around the tunnel. The line above gives the reason, for example `cannot stop the network services.` or a service that `did not start.` Run the command that the message names again, or restart the computer. |
+| A network card `does not accept a new MAC address, so it stays off while the tunnel is on.` | The card can't hide its address, so the tunnel doesn't use it. Use another network card or adapter. |
+| A file `comes before the network files of the tunnel and would override them.` | Rename the file as the message says, then run `sudo arche-tunnel set` again. |
 | `Tunnel off, but` a service `did not start` | The tunnel is off. Run `sudo arche-tunnel off` again, or restart the computer. Traffic goes out directly when the network works. |
-| `cannot change the configuration` | `off` could not write to the disk. Everything stays blocked. Make room on the disk or repair it, then run `sudo arche-tunnel off` again. |
+| `cannot change the configuration` | `off` could not write to the disk. The next line says whether traffic is still blocked. Make room on the disk or repair it, then run `sudo arche-tunnel off` again. |
 
 For any other error, run `sudo arche-tunnel status` before you use the network.
 
@@ -337,7 +338,7 @@ For any other error, run `sudo arche-tunnel status` before you use the network.
 
 `The tunnel is NOT on. Traffic goes out directly.` means that the kill switch could not be set up in the USB system. The line above it gives the reason. The new system still gets the tunnel, but the rest of the installation, including the downloads, would go out directly.
 
-If the network must not see that, unplug the cable or turn the computer off. Otherwise, open **Tunnel** again and enter the link once more. If the message ends with `Nothing leaves this system outside the tunnel.` instead, traffic is blocked and you can try again safely.
+If the network must not see that, unplug the cable or turn the computer off. Otherwise, open **Tunnel** again and enter the link once more. If it says `The kill switch still blocks everything outside the tunnel.` instead, traffic is blocked and you can try again safely.
 
 ### The installer refuses to start
 
@@ -347,10 +348,10 @@ If the network must not see that, unplug the cable or turn the computer off. Oth
 | --- | --- |
 | `This live system has a tunnel, and --unattended would install a system without one.` | Run `arche-install` without `--unattended`. |
 | `This live system has a tunnel, and the "minimal" script would install a system without one.` (or another script's name) | Run `arche-install` without `--script`. |
-| `The tunnel configuration of this live system is damaged, so the new system would have no tunnel.` | Run `arche-tunnel set` again, then `arche-install`. |
+| `The tunnel of this live system is damaged or half removed.` | The message also says whether traffic is blocked or goes out directly. If it goes out directly, disconnect first. Run `arche-tunnel set` again, then `arche-install`. |
 | `A tunnel is configured, but it is NOT on: this live system uses the network directly.` | Disconnect and run `arche-tunnel set` again. Connect when `arche-tunnel status` says `ACTIVE`, then start `arche-install`. |
 
-The last two appear only with `--silent`. With the menu, the installer starts anyway, so look at **Tunnel** there. If it says `off` although you turned the tunnel on before, the configuration is damaged. Enter the link again. If you do want a system without a tunnel, restart the computer first.
+If you do want a system without a tunnel, restart the computer first.
 
 ### No connection
 
@@ -368,7 +369,7 @@ In the installer, the message is `No connection through the tunnel. Everything e
 
 `status` tells you which case it is.
 
-**`Kill switch: BLOCKING EVERYTHING.`** The settings are damaged, or `arche-tunnel off` did not finish. See the reason with:
+**`Kill switch: BLOCKING EVERYTHING.`** The settings are damaged, or `arche-tunnel set` or `arche-tunnel off` did not finish. See the reason with:
 
 ```sh
 journalctl -b -u arche-kill-switch

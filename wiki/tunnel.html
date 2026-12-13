@@ -305,7 +305,7 @@ iwctl station wlan0 get-networks
 iwctl station wlan0 connect &quot;NETWORK NAME&quot;
 </code></pre>
 <p>Use the device name from the first command if it is not <code>wlan0</code>. On an installed system, put <code>sudo</code> in front if your user may not change the network. The last command asks for the Wi-Fi password. The network is saved, and the computer joins it again by itself.</p>
-<p>Wi-Fi gets a new random MAC address each time the Wi-Fi service starts, normally once per start of the computer. Until then, every network you join sees the same address. Restart the computer between two networks that must not recognize it.</p>
+<p>Wi-Fi gets a new random MAC address each time the Wi-Fi service starts, normally once per start of the computer. An address that you set yourself is replaced too, so that an address used without the tunnel never appears with it. Until then, every network you join sees the same address. Restart the computer between two networks that must not recognize it.</p>
 <h2>Check that it works</h2>
 <p>Run both commands, in this order. The second one alone is not enough: it also succeeds when the tunnel is off and traffic goes out directly.</p>
 <pre><code class="language-sh">sudo arche-tunnel status
@@ -439,12 +439,16 @@ IPv6:        off on physical interfaces
 <td>The settings could not be written, or the kill switch could not be loaded. Disconnect from the network first. The lines above the message give the reason. If you updated the kernel and haven't restarted since, restart the computer, then run <code>sudo arche-tunnel set</code> again.</td>
 </tr>
 <tr>
-<td><code>cannot stop the network services. Everything stays blocked; run the same command again.</code></td>
-<td>Nothing gets out. Run the same command again.</td>
+<td><code>The kill switch still blocks everything outside the tunnel.</code></td>
+<td>Nothing gets around the tunnel. The line above gives the reason, for example <code>cannot stop the network services.</code> or a service that <code>did not start.</code> Run the command that the message names again, or restart the computer.</td>
 </tr>
 <tr>
-<td>A service <code>did not start. The kill switch is active, so nothing gets around the tunnel.</code></td>
-<td>Run <code>sudo arche-tunnel set</code> again, or restart the computer.</td>
+<td>A network card <code>does not accept a new MAC address, so it stays off while the tunnel is on.</code></td>
+<td>The card can't hide its address, so the tunnel doesn't use it. Use another network card or adapter.</td>
+</tr>
+<tr>
+<td>A file <code>comes before the network files of the tunnel and would override them.</code></td>
+<td>Rename the file as the message says, then run <code>sudo arche-tunnel set</code> again.</td>
 </tr>
 <tr>
 <td><code>Tunnel off, but</code> a service <code>did not start</code></td>
@@ -452,14 +456,14 @@ IPv6:        off on physical interfaces
 </tr>
 <tr>
 <td><code>cannot change the configuration</code></td>
-<td><code>off</code> could not write to the disk. Everything stays blocked. Make room on the disk or repair it, then run <code>sudo arche-tunnel off</code> again.</td>
+<td><code>off</code> could not write to the disk. The next line says whether traffic is still blocked. Make room on the disk or repair it, then run <code>sudo arche-tunnel off</code> again.</td>
 </tr>
 </tbody>
 </table>
 <p>For any other error, run <code>sudo arche-tunnel status</code> before you use the network.</p>
 <h3>The installer says that the tunnel is NOT on</h3>
 <p><code>The tunnel is NOT on. Traffic goes out directly.</code> means that the kill switch could not be set up in the USB system. The line above it gives the reason. The new system still gets the tunnel, but the rest of the installation, including the downloads, would go out directly.</p>
-<p>If the network must not see that, unplug the cable or turn the computer off. Otherwise, open <strong>Tunnel</strong> again and enter the link once more. If the message ends with <code>Nothing leaves this system outside the tunnel.</code> instead, traffic is blocked and you can try again safely.</p>
+<p>If the network must not see that, unplug the cable or turn the computer off. Otherwise, open <strong>Tunnel</strong> again and enter the link once more. If it says <code>The kill switch still blocks everything outside the tunnel.</code> instead, traffic is blocked and you can try again safely.</p>
 <h3>The installer refuses to start</h3>
 <p><code>arche-install</code> refuses some ways of installing when the USB system has a tunnel. This keeps you from installing a system without one by accident.</p>
 <table>
@@ -479,8 +483,8 @@ IPv6:        off on physical interfaces
 <td>Run <code>arche-install</code> without <code>--script</code>.</td>
 </tr>
 <tr>
-<td><code>The tunnel configuration of this live system is damaged, so the new system would have no tunnel.</code></td>
-<td>Run <code>arche-tunnel set</code> again, then <code>arche-install</code>.</td>
+<td><code>The tunnel of this live system is damaged or half removed.</code></td>
+<td>The message also says whether traffic is blocked or goes out directly. If it goes out directly, disconnect first. Run <code>arche-tunnel set</code> again, then <code>arche-install</code>.</td>
 </tr>
 <tr>
 <td><code>A tunnel is configured, but it is NOT on: this live system uses the network directly.</code></td>
@@ -488,7 +492,7 @@ IPv6:        off on physical interfaces
 </tr>
 </tbody>
 </table>
-<p>The last two appear only with <code>--silent</code>. With the menu, the installer starts anyway, so look at <strong>Tunnel</strong> there. If it says <code>off</code> although you turned the tunnel on before, the configuration is damaged. Enter the link again. If you do want a system without a tunnel, restart the computer first.</p>
+<p>If you do want a system without a tunnel, restart the computer first.</p>
 <h3>No connection</h3>
 <p>In the installer, the message is <code>No connection through the tunnel. Everything else stays blocked.</code> On the command line, <code>arche-tunnel test</code> prints <code>No connection:</code>. Check in this order:</p>
 <ol>
@@ -502,7 +506,7 @@ IPv6:        off on physical interfaces
 </ol>
 <h3>Everything is blocked after a start</h3>
 <p><code>status</code> tells you which case it is.</p>
-<p><strong><code>Kill switch: BLOCKING EVERYTHING.</code></strong> The settings are damaged, or <code>arche-tunnel off</code> did not finish. See the reason with:</p>
+<p><strong><code>Kill switch: BLOCKING EVERYTHING.</code></strong> The settings are damaged, or <code>arche-tunnel set</code> or <code>arche-tunnel off</code> did not finish. See the reason with:</p>
 <pre><code class="language-sh">journalctl -b -u arche-kill-switch
 </code></pre>
 <p>To keep the tunnel, run <code>sudo arche-tunnel set</code> with your link. It also starts Wi-Fi and the clock service again, if they are enabled. Then repeat &quot;Check that it works&quot;. To go back to the normal network, run <code>sudo arche-tunnel off</code>, and read &quot;Turn it off&quot; first.</p>

@@ -250,7 +250,7 @@ UseNTP=no
 <p><code>Anonymize=yes</code> is the RFC 7844 anonymity profile. Requests have no host name, no vendor name and no ID made from the machine ID. The client ID is the MAC address, which is random. The address, the gateway and other routes from DHCP are used. DNS servers, domains, time servers, host name, time zone and captive portal address are ignored. If a DHCP server sends extra routes, traffic that follows them is blocked. It doesn't go out.</p>
 <p>The files are named <code>00-arche-tunnel-ether.network</code> and <code>00-arche-tunnel-wlan.network</code>. Their names put them before other files in <code>/etc/systemd/network</code>, so your own settings for these interfaces, such as static addresses, have no effect.</p>
 <h3>MAC addresses</h3>
-<p><strong>Ethernet.</strong> <code>00-arche-tunnel-ether.link</code> sets <code>MACAddressPolicy=random</code>. The address changes each time the interface appears, normally once per boot. When you turn the tunnel on in a running system, <code>arche-tunnel set</code> gives each Ethernet interface that still uses its factory address a random one.</p>
+<p><strong>Ethernet.</strong> <code>00-arche-tunnel-ether.link</code> sets <code>MACAddressPolicy=random</code>. The address changes each time the interface appears, normally once per boot. When you turn the tunnel on in a running system, <code>arche-tunnel set</code> gives every Ethernet interface a new random address, also if it already had one that you or another program set. <code>arche-tunnel off</code> gives the factory address back. An address used without the tunnel is therefore never used with it, and the other way round. If an interface doesn't accept a new address, it stays off while the tunnel is on.</p>
 <p><strong>Wi-Fi.</strong> iwd runs with its own configuration, and <code>/etc/iwd/main.conf</code> is not read:</p>
 <pre><code class="language-ini">[General]
 EnableNetworkConfiguration=false
@@ -458,6 +458,10 @@ ConditionPathExists=!/etc/arche-tunnel
 <td>No rules are loaded. The four network services don't start, so the network stays down. Another program run by root could still bring it up</td>
 </tr>
 <tr>
+<td><code>arche-tunnel set</code> is interrupted</td>
+<td>Once the block from step 3 is loaded, nothing gets around the tunnel, also after an update. Run <code>set</code> or <code>off</code> again, or restart the computer: it then starts with the tunnel on. Before step 3, traffic goes out as it did before. Check <code>status</code></td>
+</tr>
+<tr>
 <td><code>arche-tunnel off</code> is interrupted</td>
 <td>In steps 1 to 4, everything stays blocked, also after a restart. In step 5, traffic can go out directly. Check <code>status</code> and run it again</td>
 </tr>
@@ -575,7 +579,7 @@ ConditionPathExists=!/etc/arche-tunnel
 <li>DHCP with only the options of the anonymity profile</li>
 <li>connections to the server that begin as REALITY connections do</li>
 </ul>
-<p>It also fails if the host name, the machine ID or the factory MAC address appears, if the MAC address or the mark stays the same between boots, or if a boot with a broken kill switch sends a single frame. For Wi-Fi, the handshake is allowed as well, and the recording has no scanning or joining frames.</p>
+<p>It also fails if the host name, the machine ID or the factory MAC address appears, if the MAC address or the mark stays the same between boots, if an address appears both with and without the tunnel anywhere in the test, or if a boot with a broken kill switch sends a single frame. For Wi-Fi, the handshake is allowed as well, and the recording has no scanning or joining frames.</p>
 <p>One part checks only that the commands work, and doesn't record frames. It interrupts <code>set</code> and <code>off</code> while the network services and their sockets are stopped, and runs them again. It also turns the tunnel on and off eight times while programs look up names and ask for the state of the network. The network, its sockets and the tunnel must work again each time.</p>
 <p>As a control, the same attempts run with the tunnel off. They must get out and be reported as leaks. That shows that the test can see them.</p>
 <p>The test has limits. It uses one virtual machine with a minimal system. It doesn't test the live USB, the installer, the desktops, browsers or the firmware. It checks what leaves the machine, not whether an observer can recognize the traffic to the server. The result is valid only for the versions that were tested.</p>
