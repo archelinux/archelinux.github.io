@@ -1,0 +1,561 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tunnel technical reference · archelinux</title>
+<meta name="description" content="Tunnel technical reference for the archelinux distribution.">
+<link rel="icon" href="../assets/arche-logo.svg"><link rel="stylesheet" href="../style.css">
+<link rel="alternate" type="application/atom+xml" title="archelinux releases" href="../news/feed.xml">
+<link rel="canonical" href="https://archelinux.github.io/wiki/tunnel-internals.html">
+</head><body>
+<a class="skip" href="#main">Skip to content</a>
+<header><div class="mast"><a class="brand" aria-label="archelinux home" href="../index.html"><img src="../assets/arche-logo.svg" alt="">arche<span>linux</span></a>
+<nav aria-label="Primary">
+<a href="../index.html" >Home</a>
+<a href="../packages/index.html" >Packages</a>
+<a href="../wiki/index.html" aria-current="location">Wiki</a>
+<a href="../news/index.html" >News</a>
+<a href="../community/index.html" >Forum</a>
+<a href="../download/index.html" >Download</a></nav></div></header>
+<main id="main">
+<div class="crumb"><a href="../index.html">Home</a> / <a href="index.html">Wiki</a> / Tunnel technical reference</div>
+<div class="layout"><div class="column">
+<article class="prose">
+<h1>Tunnel technical reference</h1>
+
+<p>This page describes how the archelinux tunnel works, what it protects against and where it stops. To set it up, use the <a href="tunnel.html">tunnel setup guide</a>.</p>
+<p>The tunnel is made of two packages. <code>arche-tunnel</code> holds one Python program, systemd units, and configuration for systemd-networkd, systemd-resolved, systemd-timesyncd and iwd. <code>xray</code> is Xray-core built from the upstream source with one small patch. The sources are in <a href="https://github.com/archelinux/archelinux/tree/main/pkgs/arche-tunnel"><code>pkgs/arche-tunnel</code></a> and <a href="https://github.com/archelinux/archelinux/tree/main/pkgs/xray"><code>pkgs/xray</code></a>.</p>
+<p>The examples use the server <code>203.0.113.10:443</code>, the mark <code>0x5ac31e07</code>, the priority <code>5ac3:1e00</code>, and the user IDs 968 (<code>xray</code>) and 976 (<code>systemd-network</code>). All of these differ between computers.</p>
+<h2>The path of a packet</h2>
+<ol>
+<li>A program opens a connection. Routing rules send it to the TUN interface <code>xray0</code>.</li>
+<li>Xray reads the packet from <code>xray0</code> and sends its contents to the server, inside a VLESS connection with REALITY over TCP.</li>
+<li>Xray's own connection uses the normal routing table, and leaves through the cable or Wi-Fi.</li>
+<li>Two filters check what leaves. The first one works on IP packets. The second one works on every frame that a network interface is about to send.</li>
+</ol>
+<p>Xray's configuration has one VLESS outbound and one that discards. It has no <code>freedom</code> outbound, the kind that connects directly, so no rule in it can send traffic around the server.</p>
+<h2>Boot order</h2>
+<table>
+<thead>
+<tr>
+<th>Step</th>
+<th>What happens</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>arche-kill-switch.service</code></td>
+<td>Runs after the local file systems are mounted and before any network service. Checks the stored settings, writes the rules again and loads them.</td>
+</tr>
+<tr>
+<td><code>systemd-networkd.service</code>, <code>iwd.service</code>, <code>systemd-resolved.service</code>, <code>systemd-timesyncd.service</code></td>
+<td>Each requires the kill switch unit and checks for itself that the rules are loaded.</td>
+</tr>
+<tr>
+<td><code>arche-tunnel.service</code></td>
+<td>Starts Xray as the user <code>xray</code>, after the kill switch and networkd. Xray is restarted every two seconds until <code>xray0</code> exists.</td>
+</tr>
+</tbody>
+</table>
+<p>The order comes from these lines in <code>arche-kill-switch.service</code>:</p>
+<pre><code class="language-ini">DefaultDependencies=no
+Wants=network-pre.target
+Before=network-pre.target sysinit.target systemd-networkd.service iwd.service systemd-resolved.service systemd-timesyncd.service
+After=local-fs.target
+</code></pre>
+<p>The unit has no condition. systemd counts a unit that was skipped by a condition as started, and the network would then come up without rules. Without a configured tunnel the unit runs, loads nothing and changes nothing. It has no stop command either, so stopping it doesn't remove the rules.</p>
+<p>The four network services get this drop-in, <code>arche-kill-switch.conf</code>:</p>
+<pre><code class="language-ini">[Unit]
+Requires=arche-kill-switch.service
+After=arche-kill-switch.service
+
+[Service]
+ExecStartPre=+/usr/bin/arche-tunnel guard
+</code></pre>
+<p><code>guard</code> covers the cases that the dependency can't see, such as a masked kill switch unit or rules that were deleted. It stops the service from starting when a tunnel is configured but the rules are not loaded.</p>
+<p>A tunnel counts as configured when any of its files exists: the settings, the rules or one of the links described under &quot;Files and permissions&quot;. A half-removed configuration therefore blocks the network.</p>
+<h2>The kill switch</h2>
+<p>The rules are nftables tables named <code>arche_tunnel</code> in four families. <code>nft -f</code> loads the file as one transaction. The old rules are replaced in one step, and a file with an error changes nothing.</p>
+<table>
+<thead>
+<tr>
+<th>Table</th>
+<th>Job</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>inet</code></td>
+<td>First filter: IP packets to, from and through this computer</td>
+</tr>
+<tr>
+<td><code>bridge</code></td>
+<td>Frames that pass between the ports of a bridge</td>
+</tr>
+<tr>
+<td><code>arp</code></td>
+<td>Puts the mark on this computer's own ARP packets</td>
+</tr>
+<tr>
+<td><code>netdev</code></td>
+<td>Second filter: every frame that any interface is about to send</td>
+</tr>
+</tbody>
+</table>
+<p>The <code>inet</code> and <code>netdev</code> filters drop everything that no rule allows. In the <code>inet</code> output chain, the last rule rejects instead, so that programs get an error at once.</p>
+<h3>First filter: IP packets</h3>
+<p>Incoming traffic:</p>
+<pre><code class="language-text">iifname &quot;lo&quot; accept
+ct state invalid drop
+ct state established,related accept
+meta nfproto ipv4 udp sport 67 udp dport 68 accept
+</code></pre>
+<p>Only loopback, replies to connections that this computer opened, and DHCP answers come in. Other requests from the local network get no answer, not even a ping. The same holds for containers and virtual machines that try to reach a service on this computer. ARP doesn't pass this filter and is described below.</p>
+<p>Outgoing traffic:</p>
+<pre><code class="language-text">oifname &quot;lo&quot; accept
+oifname &quot;xray0&quot; meta skuid 968 drop
+oifname &quot;xray0&quot; ip daddr 203.0.113.10 tcp dport 443 ct mark 0x5ac31e07 drop
+oifname &quot;xray0&quot; accept
+ip saddr 198.18.0.0/30 drop
+meta skuid 968 ip daddr 203.0.113.10 tcp dport 443 ct mark set 0x5ac31e07 meta mark set 0x5ac31e07 meta priority set 5ac3:1e00 accept
+ip daddr 203.0.113.10 tcp dport 443 ct mark 0x5ac31e07 ct state established ct direction original meta mark set 0x5ac31e07 meta priority set 5ac3:1e00 accept
+meta nfproto ipv4 meta skuid 976 udp sport 68 udp dport 67 accept
+reject with icmpx admin-prohibited
+</code></pre>
+<p>Line by line:</p>
+<ul>
+<li>Loopback is free.</li>
+<li>Xray's own connections never go into <code>xray0</code>. They would loop.</li>
+<li>Everything else may go into <code>xray0</code>.</li>
+<li>The tunnel's own address never appears on another interface.</li>
+<li>The user <code>xray</code> may connect to the one configured address and port. The rule marks the connection and the packet.</li>
+<li>The kernel can still send packets for such a connection after Xray has closed it. Those have no user any more, so they are recognized by the mark on the connection.</li>
+<li>systemd-networkd may renew its DHCP lease.</li>
+<li>Everything else is refused, for IPv4 and IPv6.</li>
+</ul>
+<p>Forwarded traffic, from containers and virtual machines:</p>
+<pre><code class="language-text">meta mark &amp; 0x20000000 == 0x20000000 drop
+ct state invalid drop
+meta iifkind { &quot;bridge&quot;, &quot;veth&quot;, &quot;tun&quot; } oifname &quot;xray0&quot; accept
+iifname &quot;xray0&quot; ct state established,related accept
+</code></pre>
+<p>Only virtual interfaces may forward, and only into the tunnel. Another computer on the local network can't use this one as a router into the tunnel. The first line handles a bridge that has a physical interface in it, described under &quot;Bridges, containers and virtual machines&quot;.</p>
+<p>An <code>accept</code> in another nftables table, such as Docker's, doesn't cancel a drop in these tables.</p>
+<h3>Second filter: every frame</h3>
+<p>Some frames never pass the first filter. Examples are frames from packet sockets, and from macvlan, ipvlan and macvtap interfaces. The second filter runs at the egress hook of all interfaces, including ones that are added later:</p>
+<pre><code class="language-text">type filter hook egress devices = { &quot;*&quot; } priority filter; policy drop;
+oifname &quot;lo&quot; accept
+ether type 0x888e meta oifkind { &quot;bridge&quot;, &quot;veth&quot;, &quot;tun&quot;, &quot;macvlan&quot;, ... } drop
+meta oifkind { &quot;bridge&quot;, &quot;veth&quot;, &quot;tun&quot;, &quot;macvlan&quot;, ... } accept
+meta skuid 0 ether type 0x888e accept
+meta mark 0x5ac31e07 meta priority 5ac3:1e00 ether type arp accept
+meta mark 0x5ac31e07 meta priority 5ac3:1e00 ip daddr 203.0.113.10 tcp dport 443 accept
+meta skuid 976 udp sport 68 udp dport 67 accept
+</code></pre>
+<p>The list of virtual kinds is shortened here. The full list is <code>bridge</code>, <code>veth</code>, <code>tun</code>, <code>macvlan</code>, <code>macvtap</code>, <code>ipvlan</code>, <code>ipvtap</code>, <code>vlan</code>, <code>dummy</code>, <code>bond</code>, <code>team</code>, <code>wireguard</code>, <code>vxlan</code>, <code>geneve</code>, <code>vrf</code> and <code>ifb</code>. Frames on those interfaces pass here, because they reach the network only through a physical interface, where they are checked again. An interface of any other kind is treated as physical.</p>
+<p>A physical interface can send only four things:</p>
+<ul>
+<li>Wi-Fi authentication frames (EAPOL, <code>0x888e</code>) from root. iwd runs as root. The user is checked only in the computer's own network namespace, so containers with their own network don't match.</li>
+<li>ARP from this computer's own network stack.</li>
+<li>Xray's connection to the server.</li>
+<li>DHCP from systemd-networkd. Its first requests use a packet socket and skip the first filter.</li>
+</ul>
+<h3>The secret mark and priority</h3>
+<p>The second filter needs to know that the first one approved a packet. The first filter therefore sets a mark and a priority, and the second one checks them.</p>
+<p>A container with <code>CAP_NET_RAW</code>, which Docker gives by default, can set any mark it likes on what it sends through a macvlan or ipvlan interface. So the values are secret. They are random and new each time the kill switch unit runs, which is at every boot and at every <code>arche-tunnel set</code>. They exist only in the rules, which only root can read.</p>
+<p>The mark has 32 bits. That alone could be found by trying within hours, because a refused frame returns an error. The priority adds about 27 bits.</p>
+<h2>Routing and the TUN interface</h2>
+<p>systemd-networkd creates <code>xray0</code> from a <code>.netdev</code> file. It is a persistent TUN interface that belongs to the user <code>xray</code>:</p>
+<pre><code class="language-ini">[NetDev]
+Name=xray0
+Kind=tun
+MTUBytes=1500
+
+[Tun]
+User=xray
+Group=xray
+</code></pre>
+<p>It has the address <code>198.18.0.1/30</code>. The default route through it is in its own routing table, 7353. Four rules choose the table, in the order of their priority:</p>
+<ul>
+<li><strong>7350:</strong> User <code>xray</code> uses the table <code>main</code>. Xray reaches the server through the physical interface.</li>
+<li><strong>7351:</strong> User <code>xray</code>: unreachable. Without a network, Xray's connections fail. They don't fall into the tunnel.</li>
+<li><strong>7352:</strong> Everyone uses <code>main</code>, but not its default route. Networks that are directly connected, such as container bridges.</li>
+<li><strong>7353:</strong> Everyone uses table 7353. The rest goes into the tunnel.</li>
+</ul>
+<p>Rule 7352 also matches addresses on the local network. The kill switch blocks those, so there is no exception for the local network.</p>
+<p>The interface, its address and the routes stay when Xray stops. The interface then has no carrier, and the kernel drops what is sent to it.</p>
+<p><code>xray0</code> is the only interface that <code>network-online.target</code> waits for while the tunnel is on. Services that wait for this target, such as Docker, start when Xray is attached. Reaching the target doesn't mean that the server answers.</p>
+<h2>Xray</h2>
+<h3>The configuration</h3>
+<p><code>/etc/xray/arche.json</code> is written by <code>arche-tunnel</code>. It is the only file that Xray loads. The parts that don't depend on the server are:</p>
+<pre><code class="language-json">&quot;log&quot;: { &quot;loglevel&quot;: &quot;none&quot;, &quot;access&quot;: &quot;none&quot;, &quot;error&quot;: &quot;none&quot;, &quot;dnsLog&quot;: false },
+&quot;inbounds&quot;: [
+  { &quot;tag&quot;: &quot;tun&quot;, &quot;protocol&quot;: &quot;tun&quot;, &quot;settings&quot;: { &quot;name&quot;: &quot;xray0&quot;, &quot;mtu&quot;: 1500 } }
+]
+</code></pre>
+<p>The routing rules send everything from <code>xray0</code> to the server, and discard anything else. Xray doesn't look at site names for routing. It logs nothing, and the unit sends its output to <code>/dev/null</code>, because an error could name the server.</p>
+<p>Two effects are visible to programs:</p>
+<ul>
+<li><strong>UDP port 443 is refused.</strong> The <code>xtls-rprx-vision</code> flow doesn't carry it. This affects HTTP/3.</li>
+<li><strong>Ping is answered locally.</strong> Xray answers echo requests itself and doesn't send them to the server. A successful ping shows nothing about the server or the destination.</li>
+</ul>
+<h3>The patch and the missing capabilities</h3>
+<p>Upstream Xray always sets the MTU of the TUN interface and brings it up. Both need the <code>CAP_NET_ADMIN</code> capability. A program with that capability could also change routes and remove the kill switch.</p>
+<p>The patch <code>tun-persistent.patch</code> skips each step when it is already done:</p>
+<pre><code class="language-go">if tunLink.Attrs().MTU != MTU {
+</code></pre>
+<pre><code class="language-go">if t.tunLink.Attrs().Flags&amp;net.FlagUp == 0 {
+</code></pre>
+<p>systemd-networkd does that work in advance, so Xray only attaches to the interface it owns. <code>arche-tunnel</code> depends on the exact patched build of <code>xray</code>.</p>
+<p><code>arche-tunnel.service</code> contains:</p>
+<pre><code class="language-ini">User=xray
+Group=xray
+ExecStart=/usr/bin/xray run -c /etc/xray/arche.json
+Restart=always
+RestartSec=2
+StandardOutput=null
+StandardError=null
+CapabilityBoundingSet=
+NoNewPrivileges=yes
+DevicePolicy=closed
+DeviceAllow=/dev/net/tun rw
+ProtectSystem=strict
+</code></pre>
+<p>The unit has further limits on system calls, namespaces, kernel settings and memory.</p>
+<h2>DNS</h2>
+<p>systemd-resolved gets this configuration:</p>
+<pre><code class="language-ini">[Resolve]
+DNS=1.1.1.1#cloudflare-dns.com 9.9.9.9#dns.quad9.net
+DNSOverTLS=yes
+Domains=~.
+FallbackDNS=
+LLMNR=no
+MulticastDNS=no
+</code></pre>
+<p>All lookups through the system resolver use DNS over TLS to Cloudflare or Quad9, inside the tunnel. There is no fallback to plain DNS. DNS servers from DHCP are ignored. The resolvers see the lookups coming from your server's address.</p>
+<p>A program or container with its own DNS settings doesn't use this resolver. Its lookups still go through the tunnel. If it uses plain DNS, the server can read them, and so can networks between the server and the DNS server.</p>
+<h2>Time</h2>
+<p>systemd-timesyncd uses <code>162.159.200.1</code> and <code>162.159.200.123</code>, the addresses of <code>time.cloudflare.com</code>, through the tunnel. They are IP addresses, because a lookup needs DNS over TLS, and that needs a roughly correct clock.</p>
+<p>The REALITY client connects with a wrong clock as long as the server has no <code>maxTimeDiff</code> limit. If it has one, a clock outside the limit stops the tunnel, and then the time can't be set through it.</p>
+<h2>What the local network sees</h2>
+<h3>DHCP</h3>
+<p>The network files for Ethernet and Wi-Fi contain:</p>
+<pre><code class="language-ini">[DHCPv4]
+Anonymize=yes
+ClientIdentifier=mac
+SendHostname=no
+UseDNS=no
+UseNTP=no
+</code></pre>
+<p><code>Anonymize=yes</code> is the RFC 7844 anonymity profile. Requests have no host name, no vendor name and no ID made from the machine ID. The client ID is the MAC address, which is random. The address, the gateway and other routes from DHCP are used. DNS servers, domains, time servers, host name, time zone and captive portal address are ignored. If a DHCP server sends extra routes, traffic that follows them is blocked. It doesn't go out.</p>
+<p>The files are named <code>00-arche-tunnel-ether.network</code> and <code>00-arche-tunnel-wlan.network</code>. Their names put them before other files in <code>/etc/systemd/network</code>, so your own settings for these interfaces, such as static addresses, have no effect.</p>
+<h3>MAC addresses</h3>
+<p><strong>Ethernet.</strong> <code>00-arche-tunnel-ether.link</code> sets <code>MACAddressPolicy=random</code>. The address changes each time the interface appears, normally once per boot. When you turn the tunnel on in a running system, <code>arche-tunnel set</code> gives each Ethernet interface that still uses its factory address a random one.</p>
+<p><strong>Wi-Fi.</strong> iwd runs with its own configuration, and <code>/etc/iwd/main.conf</code> is not read:</p>
+<pre><code class="language-ini">[General]
+EnableNetworkConfiguration=false
+AddressRandomization=once
+AddressRandomizationRange=full
+
+[Network]
+EnableIPv6=false
+NameResolvingService=none
+</code></pre>
+<p>iwd picks a new, fully random address each time it starts. iwd also has a mode with one fixed address per network. It isn't used, because the network could then recognize every visit.</p>
+<p>Within one boot, every network sees the same address.</p>
+<h3>ARP</h3>
+<p>By default, Linux answers ARP for all of its addresses on every interface. The local network could then ask for the tunnel's address or a container bridge, and learn what runs here. These settings limit answers to the interface's own address and to computers in the same subnet:</p>
+<pre><code class="language-ini">net.ipv4.conf.all.arp_ignore = 2
+net.ipv4.conf.default.arp_ignore = 2
+net.ipv4.conf.all.arp_announce = 2
+net.ipv4.conf.default.arp_announce = 2
+</code></pre>
+<h3>IPv6, LLMNR and multicast DNS</h3>
+<p>IPv6 is off on every interface except loopback, through <code>net.ipv6.conf.all.disable_ipv6</code> and <code>net.ipv6.conf.default.disable_ipv6</code>. The network files also turn off link-local addresses and router advertisements. The kill switch has no rule that lets IPv6 out.</p>
+<p>LLMNR and multicast DNS are off in systemd-resolved and on each interface. They would announce the host name to the local network.</p>
+<h3>Wi-Fi frames below nftables</h3>
+<p>Scanning and joining a Wi-Fi network is done by iwd, the driver and the hardware. These management frames don't pass nftables. They carry the random MAC address and the capabilities of the hardware. Saved hidden networks are searched for by name.</p>
+<p>The WPA handshake can go either way. With most drivers, iwd sends it through the kernel's Wi-Fi interface, past nftables. Otherwise it uses a packet socket, and the EAPOL rule lets it out.</p>
+<h2>Bridges, containers and virtual machines</h2>
+<table>
+<thead>
+<tr>
+<th>Setup</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Bridge or veth pair, such as Docker's default network</td>
+<td>Internet through the tunnel only</td>
+</tr>
+<tr>
+<td>Two containers on the same bridge</td>
+<td>They can reach each other, if the port names start with <code>veth</code>, <code>vnet</code> or <code>tap</code></td>
+</tr>
+<tr>
+<td>Containers on different bridges</td>
+<td>Blocked</td>
+</tr>
+<tr>
+<td>This computer to a container or virtual machine on a bridge</td>
+<td>Blocked</td>
+</tr>
+<tr>
+<td>Container or virtual machine to a service on this computer</td>
+<td>Blocked</td>
+</tr>
+<tr>
+<td>macvlan, ipvlan, macvtap</td>
+<td>No connection to the network. The second filter drops the frames</td>
+</tr>
+<tr>
+<td>Device passed through to a virtual machine (PCI passthrough)</td>
+<td>Not covered. The device is outside this computer's control</td>
+</tr>
+</tbody>
+</table>
+<p>Blocking services on this computer includes DHCP and DNS on the bridge. libvirt's default network normally uses both, so its virtual machines need an address, gateway and DNS server set by hand. Podman's name service for custom networks is affected too. Docker's published ports go from this computer to a container address in some configurations, and then fail.</p>
+<p>A bridge can also contain a physical interface. Frames that would pass between such a port and the others are dropped. A neighbor on the local network could still use the bridge as a router. The <code>bridge</code> table therefore marks everything that comes from a port that isn't <code>veth</code> or <code>tun</code>, and the first filter doesn't forward what has this mark:</p>
+<pre><code class="language-text">meta iifkind { &quot;veth&quot;, &quot;tun&quot; } return
+meta mark set meta mark or 0x20000000
+</code></pre>
+<h3>Limits for Docker and containerd</h3>
+<p>An AF_XDP socket sends frames below every nftables hook, so neither filter sees them. With <code>--network host</code>, the <code>CAP_NET_RAW</code> capability that Docker gives by default is enough to use one. The services <code>docker</code> and <code>containerd</code> therefore get this drop-in, and containers inherit it:</p>
+<pre><code class="language-ini">[Service]
+RestrictAddressFamilies=~AF_XDP
+SystemCallArchitectures=native
+SystemCallFilter=~io_uring_setup
+SystemCallErrorNumber=EPERM
+</code></pre>
+<p>The last three lines close ways around the first one, through 32-bit system calls and io_uring. As a result, 32-bit programs don't run in these containers.</p>
+<p>The limits cover only containers that these two services start:</p>
+<ul>
+<li>A container that was already running, or a <code>dockerd</code> started by hand, doesn't have them. <code>arche-tunnel status</code> warns about that.</li>
+<li>Podman as root with <code>--network host --cap-add NET_RAW</code>, and <code>systemd-nspawn</code> without a private network, are not covered, and <code>status</code> doesn't warn about them.</li>
+<li>With <code>--privileged</code> or <code>CAP_NET_ADMIN</code> on the host's network, a container can remove the kill switch.</li>
+<li>Root in a container on the host's network can act as the users that the rules let through. It can send its own DHCP requests, Wi-Fi authentication frames and connections to the server.</li>
+</ul>
+<h2>Other network programs</h2>
+<p>NetworkManager, dhcpcd, connman, wpa_supplicant and dhclient get a drop-in with one condition:</p>
+<pre><code class="language-ini">[Unit]
+ConditionPathExists=!/etc/arche-tunnel
+</code></pre>
+<p>They don't start while the tunnel is on. Some desktops install NetworkManager as a dependency. It would take over the interfaces with its own settings.</p>
+<p><code>nftables.service</code> gets a drop-in too. While a tunnel is configured, it loads <code>/etc/nftables.conf</code> and the kill switch in one transaction. A <code>flush ruleset</code> line in that file is therefore safe. Running <code>nft -f /etc/nftables.conf</code> by hand is not: it removes the kill switch, until you run <code>systemctl restart arche-kill-switch</code>.</p>
+<h2>Commands</h2>
+<table>
+<thead>
+<tr>
+<th>Command</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>arche-tunnel set [FILE]</code></td>
+<td>Turns the tunnel on from a link, or changes the server. Reads a file, standard input (<code>-</code>) or a hidden prompt</td>
+</tr>
+<tr>
+<td><code>arche-tunnel check [FILE]</code></td>
+<td>Tests a link and changes nothing</td>
+</tr>
+<tr>
+<td><code>arche-tunnel status</code></td>
+<td>Shows the state of the kill switch, Xray and IPv6, missing files and warnings</td>
+</tr>
+<tr>
+<td><code>arche-tunnel test [--wait SECONDS]</code></td>
+<td>Looks up <code>archlinux.org</code> and connects to it on port 443. Goes out directly if the tunnel is off</td>
+</tr>
+<tr>
+<td><code>arche-tunnel off</code></td>
+<td>Removes the settings and the kill switch, and goes back to normal networking</td>
+</tr>
+<tr>
+<td><code>arche-tunnel apply [--boot]</code></td>
+<td>Writes the rules again. Used at boot and by pacman</td>
+</tr>
+</tbody>
+</table>
+<p><code>set --offline</code> and <code>off --offline</code> only change files. The installer uses the first one inside the new system. <code>set</code>, <code>status</code>, <code>off</code> and <code>apply</code> need root.</p>
+<p><code>status</code> ends with one of these exit codes:</p>
+<ul>
+<li><strong>0:</strong> The kill switch is active and Xray is attached. The server may still be unreachable.</li>
+<li><strong>1:</strong> The kill switch is active, but Xray is not attached. Nothing gets through.</li>
+<li><strong>2:</strong> Everything is blocked, the kill switch is not active, or files are missing.</li>
+<li><strong>3:</strong> No tunnel is configured.</li>
+</ul>
+<p><code>status</code> reads <code>IPv6: ON</code> on a kernel that has no IPv6 at all, because the setting it looks for doesn't exist there.</p>
+<h2>Turning it on in a running system</h2>
+<p><code>arche-tunnel set</code> works in this order:</p>
+<ol>
+<li>It checks the link. An invalid link changes nothing.</li>
+<li>It has the kernel check the new rules, then writes the settings.</li>
+<li>It loads the rules without DHCP, ARP and Wi-Fi authentication. From here on, only Xray could reach the server, and nothing else goes out.</li>
+<li>It applies the kernel settings and stops the network services, including NetworkManager and similar programs.</li>
+<li>It takes the physical interfaces down, removes their addresses and gives Ethernet a random MAC address.</li>
+<li>It restarts Docker and containerd if they are running, so that they get their limits.</li>
+<li>It loads the complete kill switch, then starts the network services and Xray.</li>
+</ol>
+<p>Wi-Fi and time sync start again only if they were running before. After a boot that was blocked, they were not. That is why the setup guide asks for a restart after a repair.</p>
+<h2>When something fails</h2>
+<table>
+<thead>
+<tr>
+<th>Failure</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Xray stops or crashes</td>
+<td>Nothing gets through. systemd starts it again after two seconds</td>
+</tr>
+<tr>
+<td>The server can't be reached</td>
+<td>Nothing gets through</td>
+</tr>
+<tr>
+<td>The stored settings are damaged</td>
+<td>Rules that block everything except loopback and virtual interfaces are loaded. The unit fails and the network services don't start. The log names the damaged field, not its value</td>
+</tr>
+<tr>
+<td>The rules file is missing</td>
+<td>It is made again from the settings at boot</td>
+</tr>
+<tr>
+<td>The disk is full at boot</td>
+<td>The rules on the disk are loaded with the mark they have</td>
+</tr>
+<tr>
+<td>The kill switch unit is masked, or the kernel refuses the rules</td>
+<td>No rules are loaded. The four network services don't start, so the network stays down. Another program run by root could still bring it up</td>
+</tr>
+<tr>
+<td><code>arche-tunnel off</code> is interrupted</td>
+<td>Everything stays blocked, also after a restart. Run it again</td>
+</tr>
+</tbody>
+</table>
+<h2>Upgrade and removal</h2>
+<p>After an update of <code>arche-tunnel</code> or <code>xray</code>, a pacman hook runs <code>arche-tunnel apply</code>. It writes the rules and the Xray settings for the new version, and loads the rules if the kill switch is active. The mark stays the same until the next boot, so open connections continue.</p>
+<p>Three things keep the old version until you restart the computer:</p>
+<ul>
+<li>Xray itself. The hook restarts it only when its settings file changed, not when the program did.</li>
+<li>Docker, containerd and their containers. They keep the old limits. The hook prints a reminder.</li>
+<li>The running network services, if their files changed.</li>
+</ul>
+<p>A second hook stops pacman from removing <code>arche-tunnel</code> or <code>xray</code> while the tunnel is on. Without it, the network would be configured for a tunnel that is gone, and the kill switch would not load at the next boot. Run <code>arche-tunnel off</code> first.</p>
+<h2>Turning it off</h2>
+<p><code>arche-tunnel off</code> works in this order:</p>
+<ol>
+<li>It loads rules that block everything, including DHCP.</li>
+<li>It deletes the settings and the links. The rules file goes last. Until then, the computer counts as configured.</li>
+<li>It stops Xray and the network services, deletes <code>xray0</code> and closes open connections.</li>
+<li>It takes the interfaces down and gives them their factory MAC addresses. Connections from the tunnel session, and its MAC address, don't appear together with the host name.</li>
+<li>It deletes the rules, turns IPv6 on again and starts the network services that are enabled or were running.</li>
+</ol>
+<p>If an interface can't change its MAC address back, the network services stay off until you restart the computer. The limits for Docker and containerd last until those services restart.</p>
+<h2>Files and permissions</h2>
+<table>
+<thead>
+<tr>
+<th>Path</th>
+<th>Contents</th>
+<th>Access</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>/etc/xray/arche.json</code></td>
+<td>Server address, user ID, REALITY settings</td>
+<td><code>0640</code>, root and the group <code>xray</code>. The directory is <code>0750</code></td>
+</tr>
+<tr>
+<td><code>/etc/arche-tunnel/kill-switch.nft</code></td>
+<td>The rules, with the secret mark and the server address</td>
+<td><code>0600</code>, root. The directory is <code>0700</code></td>
+</tr>
+<tr>
+<td><code>/etc/systemd/network/00-arche-tunnel-*</code></td>
+<td>Links to the network files</td>
+<td>Exist only while the tunnel is on</td>
+</tr>
+<tr>
+<td><code>/etc/systemd/resolved.conf.d/arche-tunnel.conf</code>, <code>/etc/systemd/timesyncd.conf.d/arche-tunnel.conf</code>, <code>/etc/sysctl.d/99-arche-tunnel.conf</code></td>
+<td>Links to the DNS, time and kernel settings</td>
+<td>Exist only while the tunnel is on</td>
+</tr>
+<tr>
+<td><code>/etc/systemd/system/*.service.d/arche-tunnel.conf</code></td>
+<td>Links to the drop-ins for iwd, Docker, containerd and other network programs</td>
+<td>Exist only while the tunnel is on</td>
+</tr>
+<tr>
+<td><code>/usr/lib/arche-tunnel/</code></td>
+<td>The packaged files that the links point to</td>
+<td>Part of the package</td>
+</tr>
+</tbody>
+</table>
+<p>The link itself is not saved, and neither is the name after <code>#</code>. The settings in <code>arche.json</code> are enough to use the server, so the file needs the same care as the link.</p>
+<p>The link is never accepted as a command argument, because every user can see those. The installer keeps it in memory and passes it on through standard input. It is not in the saved installer configuration or the installation log.</p>
+<h2>Threat model</h2>
+<p>The tunnel is meant to protect against:</p>
+<ul>
+<li>a local network or internet provider that records destinations and lookups</li>
+<li>one that uses the factory MAC address, the host name or other DHCP details to recognize the computer</li>
+<li>other computers on the local network that probe this one or try to use it as a router</li>
+<li>traffic that leaves directly when the tunnel fails, at boot or during an update</li>
+<li>programs without special rights, and containers with Docker's default rights, that send traffic directly</li>
+</ul>
+<p>It does not protect against:</p>
+<ul>
+<li><strong>The server.</strong> Whoever controls or watches it sees your address and all destinations.</li>
+<li><strong>Traffic analysis.</strong> The network sees one server, the times and the amount of traffic. Someone who can watch both your connection and the server, or the sites behind it, can compare them.</li>
+<li><strong>Detection and blocking.</strong> REALITY imitates a connection to the cover site. An observer can still suspect the server or block its address.</li>
+<li><strong>Root.</strong> A program that runs as root can remove the kill switch or send frames around it. Whoever may use Docker can become root.</li>
+<li><strong>Local programs that report on you.</strong> A program without special rights can't read the secret files. It can read the server's address from the list of open connections, and the local network and MAC address, and send them to someone through the tunnel.</li>
+<li><strong>Applications.</strong> Browsers, accounts and documents can identify you through any tunnel.</li>
+<li><strong>Firmware and remote management.</strong> They can use the network before or beside Linux.</li>
+<li><strong>Someone with your disk.</strong> The files above show the server. After <code>off</code>, old copies can remain on SSDs, in file system journals and in Btrfs snapshots.</li>
+</ul>
+<p><code>arche-tunnel status</code> checks the rules, the files, the services it knows and the Docker limits. It can't find every way in which root could have changed the system.</p>
+<h2>The leak test</h2>
+<p>The test is <code>tests/qemu/tunnel-leak.py</code> in the <a href="https://github.com/archelinux/archelinux/tree/main/tests/qemu">source repository</a>. It starts a virtual machine with an installed system and a real Xray server on the host. It records every frame that the virtual network card sends and receives, from the moment the machine is switched on.</p>
+<p>It covers:</p>
+<ul>
+<li>normal use: lookups, connections, ping, IPv6, and packet sockets as root</li>
+<li>a stopped and a killed Xray, and restarts of the network</li>
+<li>restarts of <code>nftables.service</code> with <code>flush ruleset</code>, while traffic tries to leave</li>
+<li>a neighbor that sends ARP, ping, TCP, UDP, multicast and IPv6 router messages, and tries to use the computer as a router</li>
+<li>containers on a bridge, a bridge with the physical interface in it, macvlan, ipvlan and macvtap, with forged frames</li>
+<li>Docker and Podman containers on the host's network that try AF_XDP, 32-bit system calls and io_uring</li>
+<li>Wi-Fi with simulated radios (<code>mac80211_hwsim</code>), recorded at the simulated access point</li>
+<li>turning the tunnel on in a running system, changing the server, <code>off</code>, an <code>off</code> that is interrupted, a package upgrade and a refused removal</li>
+<li>boots without the rules file, with a masked kill switch, with damaged settings and after an interrupted <code>off</code></li>
+<li>a server on the same network, and one behind the default gateway</li>
+</ul>
+<p>The test fails if the machine sends anything except these:</p>
+<ul>
+<li>ARP for its own address</li>
+<li>DHCP with only the options of the anonymity profile</li>
+<li>connections to the server that begin as REALITY connections do</li>
+</ul>
+<p>It also fails if the host name, the machine ID or the factory MAC address appears, if the MAC address or the mark stays the same between boots, or if a boot with a broken kill switch sends a single frame. For Wi-Fi, the handshake is allowed as well, and the recording has no scanning or joining frames.</p>
+<p>As a control, the same attempts run with the tunnel off. They must get out and be reported as leaks. That shows that the test can see them.</p>
+<p>The test has limits. It uses one virtual machine with a minimal system. It doesn't test the live USB, the installer, the desktops, browsers or the firmware. It checks what leaves the machine, not whether an observer can recognize the traffic to the server. The result is valid only for the versions that were tested.</p>
+
+</article>
+</div>
+<aside>
+
+<section class="box"><h2>Package search</h2><form class="search" action="../packages/index.html"><input type="search" name="q" aria-label="Package name or description" placeholder="Name or description"><button>Search</button></form></section>
+
+
+<section class="box directory"><h2>Documentation</h2><h3>Getting started</h3><ul><li><a href="../wiki/installation.html" >Installation guide</a></li><li><a href="../wiki/first-session.html" >Your first ten minutes in archelinux</a></li><li><a href="../wiki/verify.html" >Verify the ISO</a></li><li><a href="../wiki/tunnel.html" >Tunnel setup guide</a></li><li><a href="../wiki/about.html" >About archelinux</a></li><li><a href="../wiki/shortcuts.html" >Your first few shortcuts</a></li><li><a href="../wiki/hardware.html" >Hardware compatibility</a></li><li><a href="../wiki/benchmarks.html" >Desktop performance baseline</a></li></ul><h3>Your workspace</h3><ul><li><a href="../wiki/desktop.html" >SwayFX and Litho Dark</a></li><li><a href="../wiki/agent-desktops.html" >Agent desktops</a></li><li><a href="../wiki/shell.html" >The Zsh workspace</a></li><li><a href="../wiki/arch-tools.html" >Standalone tools on Arch Linux</a></li><li><a href="../wiki/configuration.html" >Packages and configuration</a></li><li><a href="../wiki/rolling-updates.html" >Rolling updates</a></li><li><a href="../wiki/recovery.html" >Recovery and maintenance</a></li><li><a href="../wiki/maintenance.html" >Recovery and local inference</a></li></ul><h3>Building archelinux</h3><ul><li><a href="../wiki/system.html" >System architecture</a></li><li><a href="../wiki/installer-internals.html" >Guided installer internals</a></li><li><a href="../wiki/tunnel-internals.html" aria-current="page">Tunnel technical reference</a></li><li><a href="../wiki/build.html" >Build the ISO</a></li><li><a href="../wiki/publication.html" >CI and package signing</a></li><li><a href="../wiki/mirrors.html" >Package repository mirrors</a></li><li><a href="../wiki/security.html" >Security reports and advisories</a></li><li><a href="../wiki/acceptance.html" >Release acceptance checks</a></li><li><a href="../wiki/qemu.html" >Disposable UEFI installation acceptance</a></li></ul>
+<a href="../wiki/index.html">Browse the wiki →</a></section>
+</aside></div></main>
+<footer><a class="footbrand" href="../index.html">archelinux</a><span>Independent Arch-based distribution</span><a href="../issues/index.html">Report an issue</a><a href="../wiki/about.html">About the project</a></footer>
+</body></html>

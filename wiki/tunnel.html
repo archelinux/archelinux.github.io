@@ -1,0 +1,483 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tunnel setup guide · archelinux</title>
+<meta name="description" content="Tunnel setup guide for the archelinux distribution.">
+<link rel="icon" href="../assets/arche-logo.svg"><link rel="stylesheet" href="../style.css">
+<link rel="alternate" type="application/atom+xml" title="archelinux releases" href="../news/feed.xml">
+<link rel="canonical" href="https://archelinux.github.io/wiki/tunnel.html">
+</head><body>
+<a class="skip" href="#main">Skip to content</a>
+<header><div class="mast"><a class="brand" aria-label="archelinux home" href="../index.html"><img src="../assets/arche-logo.svg" alt="">arche<span>linux</span></a>
+<nav aria-label="Primary">
+<a href="../index.html" >Home</a>
+<a href="../packages/index.html" >Packages</a>
+<a href="../wiki/index.html" aria-current="location">Wiki</a>
+<a href="../news/index.html" >News</a>
+<a href="../community/index.html" >Forum</a>
+<a href="../download/index.html" >Download</a></nav></div></header>
+<main id="main">
+<div class="crumb"><a href="../index.html">Home</a> / <a href="index.html">Wiki</a> / Tunnel setup guide</div>
+<div class="layout"><div class="column">
+<article class="prose">
+<h1>Tunnel setup guide</h1>
+
+<p>The tunnel is an optional part of archelinux. It sends the internet traffic of your computer through one Xray server that you run yourself or trust. A kill switch blocks traffic that tries to go around it. If the tunnel stops working, your connections stop too. They don't fall back to the normal network.</p>
+<p>Read this page before you turn the tunnel on, above all the next two sections. For the details of how it works, see the <a href="tunnel-internals.html">tunnel technical reference</a>.</p>
+<h2>Who it is for</h2>
+<p>Use the tunnel if you don't want the local network, the internet provider or someone who watches them to see which sites and services you use. You need a server outside that network, and a link to it.</p>
+<table>
+<thead>
+<tr>
+<th>Who</th>
+<th>What they can see while the tunnel is on</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>The local network and the internet provider</td>
+<td>One computer with a random hardware (MAC) address. Encrypted traffic to one address, your server. When you are connected, and how much you send and receive.</td>
+</tr>
+<tr>
+<td>The server, and whoever runs or watches it</td>
+<td>Your public IP address. The address and port of everything you connect to, often the name of the site too, and everything you send without encryption.</td>
+</tr>
+<tr>
+<td>The sites you use</td>
+<td>The server's address instead of yours. They still know you if you sign in, and they can recognize your browser.</td>
+</tr>
+</tbody>
+</table>
+<h2>What it does not hide</h2>
+<ul>
+<li><strong>That you use a proxy.</strong> REALITY makes the traffic look like a connection to another website, the cover site. An observer can still suspect it, record it or block it. In some places, using a tunnel can itself put you at risk. This page can't judge that for you.</li>
+<li><strong>Anything from the server.</strong> Choose who runs it with care. If you run it yourself, the hosting company and its network can still watch it.</li>
+<li><strong>What happened before you turned it on.</strong> See the setup sections below for what the network sees until then.</li>
+<li><strong>What the computer does before Linux starts.</strong> The firmware can use the network cable on its own, for example to look for a network boot server. That shows the factory MAC address. Turn off network boot (PXE, HTTP boot) and the network stack in the firmware settings, before you start the USB as well.</li>
+<li><strong>Remote management hardware</strong>, such as Intel AMT (vPro). It can use the network without the operating system. Turn it off in the firmware settings.</li>
+<li><strong>The kind of Wi-Fi device you have.</strong> Joining a network shows a random MAC address, but also the capabilities of your Wi-Fi hardware. Don't save hidden networks: the computer calls out their names when it looks for them.</li>
+<li><strong>Bluetooth.</strong> If it is on, it announces the device name to anyone nearby. The installer leaves it off when you set a tunnel. Turning on the tunnel later does not turn Bluetooth off.</li>
+<li><strong>Your browser.</strong> WebRTC can show websites the local address of your computer. On a connection without a router, that can be your public IP address. Fonts, screen size and time zone can also identify a browser.</li>
+<li><strong>Your location, if an app asks for it.</strong> Location services in GNOME, COSMIC and Budgie can send the names of nearby Wi-Fi networks to a location provider, through the tunnel. Turn them off in the desktop's settings.</li>
+<li><strong>The tunnel on your disk.</strong> The installed packages, the server address and the system logs show that you use it. Full-disk encryption protects them only while the computer is off.</li>
+<li><strong>Anything you do in another system.</strong> Another operating system on the same computer, the live USB, and a Btrfs snapshot from before you turned the tunnel on all start without it.</li>
+</ul>
+<h2>What you need</h2>
+<h3>A link</h3>
+<p>You need one share link that starts with <code>vless://</code>. It looks like this, with your own values in place of the words in capitals:</p>
+<pre><code class="language-text">vless://YOUR_UUID@203.0.113.10:443?type=tcp&amp;security=reality&amp;encryption=none&amp;flow=xtls-rprx-vision&amp;sni=COVER_SITE&amp;fp=chrome&amp;pbk=YOUR_PUBLIC_KEY&amp;sid=YOUR_SHORT_ID
+</code></pre>
+<p>Treat the link like a password. Anyone who has it can use your server.</p>
+<table>
+<thead>
+<tr>
+<th>Part</th>
+<th>What is accepted</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Start</td>
+<td><code>vless://</code>, in lower case</td>
+</tr>
+<tr>
+<td>User ID</td>
+<td>A UUID, before the <code>@</code></td>
+</tr>
+<tr>
+<td>Server</td>
+<td>An IPv4 address. Not a name, and not an IPv6 address</td>
+</tr>
+<tr>
+<td>Port</td>
+<td>A number from 1 to 65535</td>
+</tr>
+<tr>
+<td><code>security</code></td>
+<td><code>reality</code>, required</td>
+</tr>
+<tr>
+<td><code>flow</code></td>
+<td><code>xtls-rprx-vision</code>, required</td>
+</tr>
+<tr>
+<td><code>sni</code></td>
+<td>The host name of the cover site, required</td>
+</tr>
+<tr>
+<td><code>pbk</code></td>
+<td>The server's REALITY public key, required</td>
+</tr>
+<tr>
+<td><code>type</code></td>
+<td><code>tcp</code> or <code>raw</code>, or left out</td>
+</tr>
+<tr>
+<td><code>encryption</code></td>
+<td><code>none</code>, or left out</td>
+</tr>
+<tr>
+<td><code>fp</code></td>
+<td><code>chrome</code>, <code>firefox</code>, <code>safari</code>, <code>ios</code> or <code>edge</code>. If it is left out, <code>chrome</code> is used</td>
+</tr>
+<tr>
+<td><code>sid</code></td>
+<td>Up to 16 hexadecimal digits, an even number of them. It can be empty</td>
+</tr>
+<tr>
+<td><code>spx</code></td>
+<td>A path that starts with <code>/</code>. Optional</td>
+</tr>
+<tr>
+<td><code>pqv</code></td>
+<td>The server's ML-DSA-65 public key. Optional</td>
+</tr>
+</tbody>
+</table>
+<p>A name after <code>#</code> is ignored and not saved. Settings that some panels always add, such as <code>headerType=none</code>, are accepted when they change nothing. Every other setting is refused, because the link may mean something that this tunnel doesn't do.</p>
+<p>Why other links are refused:</p>
+<ul>
+<li><strong>A server name instead of an address.</strong> Looking the name up would send it to the local network's DNS server without encryption, so the network would learn the name.</li>
+<li><strong>An IPv6 address.</strong> The tunnel turns IPv6 off on the network.</li>
+<li><strong>Plain TLS, WebSocket, gRPC, XHTTP, mKCP, VMess, Trojan and Shadowsocks.</strong> Only one kind of connection is supported: VLESS over TCP with REALITY and Vision. With REALITY, the server answers strangers who test it as the cover site would. Vision avoids a pattern in packet lengths that appears when encrypted traffic is encrypted again.</li>
+<li><strong>Other fingerprints</strong>, such as <code>random</code>. Old, rare or changing fingerprints stand out.</li>
+</ul>
+<p>If your link contains a name, ask the person who runs the server for a link with the IPv4 address. Don't look the name up on the network you want to hide it from.</p>
+<h3>A server</h3>
+<p>If someone else runs the server, send them this section. The server needs:</p>
+<ul>
+<li>an IPv4 address that your network can reach</li>
+<li>Xray with a VLESS inbound that uses REALITY, raw TCP and the <code>xtls-rprx-vision</code> flow</li>
+<li>permission to forward both TCP and UDP to the internet. Name lookups use TCP port 853 to <code>1.1.1.1</code> and <code>9.9.9.9</code>. The clock uses UDP port 123 to <code>162.159.200.1</code> and <code>162.159.200.123</code>.</li>
+</ul>
+<p>This is a minimal Xray server configuration that fits the link above. Replace <code>YOUR_UUID</code>, <code>YOUR_PRIVATE_KEY</code>, <code>YOUR_SHORT_ID</code> and both <code>COVER_SITE</code> entries:</p>
+<pre><code class="language-json">{
+  &quot;log&quot;: { &quot;loglevel&quot;: &quot;warning&quot;, &quot;access&quot;: &quot;none&quot; },
+  &quot;inbounds&quot;: [
+    {
+      &quot;listen&quot;: &quot;0.0.0.0&quot;,
+      &quot;port&quot;: 443,
+      &quot;protocol&quot;: &quot;vless&quot;,
+      &quot;settings&quot;: {
+        &quot;clients&quot;: [
+          { &quot;id&quot;: &quot;YOUR_UUID&quot;, &quot;flow&quot;: &quot;xtls-rprx-vision&quot; }
+        ],
+        &quot;decryption&quot;: &quot;none&quot;
+      },
+      &quot;streamSettings&quot;: {
+        &quot;network&quot;: &quot;raw&quot;,
+        &quot;security&quot;: &quot;reality&quot;,
+        &quot;realitySettings&quot;: {
+          &quot;target&quot;: &quot;COVER_SITE:443&quot;,
+          &quot;serverNames&quot;: [&quot;COVER_SITE&quot;],
+          &quot;privateKey&quot;: &quot;YOUR_PRIVATE_KEY&quot;,
+          &quot;shortIds&quot;: [&quot;YOUR_SHORT_ID&quot;]
+        }
+      }
+    }
+  ],
+  &quot;outbounds&quot;: [
+    { &quot;protocol&quot;: &quot;freedom&quot; }
+  ]
+}
+</code></pre>
+<p>Make the values on the server:</p>
+<ul>
+<li><code>xray uuid</code> prints a user ID.</li>
+<li><code>xray x25519</code> prints a key pair. <code>PrivateKey</code> goes into the server configuration and stays there. <code>Password (PublicKey)</code> goes into the link as <code>pbk</code>.</li>
+<li><code>openssl rand -hex 8</code> prints a short ID. Use the same one in the configuration and as <code>sid</code> in the link.</li>
+<li><code>COVER_SITE</code> is the host name of a real website that the server can reach and that supports TLS 1.3 and HTTP/2. Use the same name as <code>sni</code> in the link.</li>
+</ul>
+<p>Check the file with <code>xray run -test -c config.json</code>. It must end with <code>Configuration OK.</code> Keep the file readable only for the server's administrator, because it holds the private key.</p>
+<p><code>&quot;access&quot;: &quot;none&quot;</code> keeps Xray from logging every connection. Xray itself warns that a port other than 443 makes a block by China's national firewall more likely. It gives the same warning for cover sites that end in <code>.ru</code>, <code>.ir</code> or <code>.cn</code>, or that contain <code>apple</code>, <code>icloud</code> or <code>microsoft</code>.</p>
+<p>This example covers only Xray. Updating and securing the server is up to whoever runs it.</p>
+<h2>Choose how to set it up</h2>
+<table>
+<thead>
+<tr>
+<th>Your situation</th>
+<th>Section to follow</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>New installation, and the network may see that you install a system</td>
+<td>In the installer</td>
+</tr>
+<tr>
+<td>New installation, and the network must not see the real MAC address or the downloads</td>
+<td>Before the first connection</td>
+</tr>
+<tr>
+<td>archelinux is already installed</td>
+<td>On an installed system</td>
+</tr>
+</tbody>
+</table>
+<h2>In the installer</h2>
+<p>Follow the <a href="installation.html">installation guide</a> until the installer's menu is open. At this point the computer is already connected, and not through the tunnel. The local network and the internet provider can see:</p>
+<ul>
+<li>the factory MAC address of the network card and the host name <code>archelinux</code></li>
+<li>on networks with IPv6, an address that contains the factory MAC address. Servers that the computer contacts over IPv6 see it too</li>
+<li>lookups of <code>geo.mirror.pkgbuild.com</code> and <code>0.arch.pool.ntp.org</code>, downloads of package lists, a clock sync and a ping to <code>1.1.1.1</code></li>
+</ul>
+<p>They can tell that an Arch-based system is being installed on this computer, and when. If that is a problem, use the next section instead.</p>
+<ol>
+<li>Open <strong>Tunnel</strong> and type the link. The text is hidden while you type. The console has no clipboard. If the link is too long to type, use the next section, which can read it from a USB drive.</li>
+<li>Press Enter. If the link is refused, the reason appears and nothing changes.</li>
+<li>Wait while the installer starts the tunnel. From here on, the USB system also sends its traffic through the server, including the downloads. The network card gets a random MAC address. The network can still guess that it is the same computer, because the new address appears in the same place.</li>
+<li>Check the information next to <strong>Tunnel</strong> in the menu. It must say <code>on</code> and show the address of your server. If it says <code>no connection, everything is blocked</code>, check the server and enter the link again.</li>
+<li>Finish the other settings. The final review must have a line that starts with <code>Tunnel:</code> and shows your server. If it says <code>Tunnel: off</code>, go back.</li>
+</ol>
+<p>The new system uses the same tunnel from its first start. Connect it to the network, then follow &quot;Check that it works&quot; below.</p>
+<p>If you want to install without a tunnel after all, restart the computer. The USB system forgets the tunnel when it restarts.</p>
+<h2>Before the first connection</h2>
+<p>Use this if the network must never see the factory MAC address. The computer joins the network only after the tunnel is on.</p>
+<p>First, on a computer you trust, save the link as one line in a file named <code>link.txt</code> on a second USB drive. Turn off network boot and remote management in the firmware settings, as described above.</p>
+<ol>
+<li>
+<p>Unplug the network cable. Start the installer USB.</p>
+</li>
+<li>
+<p>The installer needs a connection. Without one, it closes and leaves you at a command prompt. If it asks whether you want to connect to Wi-Fi, choose <strong>No</strong>. The installer's own Wi-Fi setup would use the network before the tunnel is on.</p>
+</li>
+<li>
+<p>Plug in the drive with the link. Run <code>lsblk</code> to find its name, then open it. Replace <code>sdX1</code> with the name from the list:</p>
+<pre><code class="language-sh">mount --mkdir /dev/sdX1 /run/usb
+arche-tunnel check /run/usb/link.txt
+arche-tunnel set /run/usb/link.txt
+umount /run/usb
+</code></pre>
+<p><code>check</code> only tests the link and changes nothing. You can also run <code>arche-tunnel set</code> without a file and type the link at the hidden prompt.</p>
+</li>
+<li>
+<p>Wait for <code>Tunnel on: all traffic goes to</code> and the address of your server. If you see an error instead, don't connect. Solve the error first.</p>
+</li>
+<li>
+<p>Now plug the cable in, or join Wi-Fi as described below.</p>
+</li>
+<li>
+<p>Run <code>arche-tunnel test --wait 60</code>. It must print <code>Connected: names resolve and connections work.</code></p>
+</li>
+<li>
+<p>Run <code>arche-install</code>. The menu shows the tunnel as <code>on</code>, and the new system gets the same one. You don't have to enter the link again.</p>
+</li>
+</ol>
+<p>Check the final review as in the section above. The installer copies the saved Wi-Fi networks to the new system, unless you choose another mode under <strong>Network</strong>.</p>
+<h2>On an installed system</h2>
+<p>Until the tunnel is on, this computer uses the network directly. The network can see that it contacts the package servers. It has also seen the computer's MAC address before, and normally its host name.</p>
+<p>Don't do this over SSH from another computer. Turning the tunnel on ends the connection, and the local network can't reach the computer afterwards.</p>
+<ol>
+<li>
+<p>Save your work. Connections are interrupted, and Docker and containerd restart if they are running.</p>
+</li>
+<li>
+<p>Update the system and install the tunnel:</p>
+<pre><code class="language-sh">sudo pacman -Syu arche-tunnel
+</code></pre>
+</li>
+<li>
+<p>If that updated the kernel, restart the computer.</p>
+</li>
+<li>
+<p>Turn the tunnel on, and paste the link at the hidden prompt:</p>
+<pre><code class="language-sh">sudo arche-tunnel set
+</code></pre>
+<p>You can also read the link from a file with <code>sudo arche-tunnel set link.txt</code>. Delete the file afterwards, or keep it somewhere safe. Never put the link itself in the command. Other users could see it, and it would stay in your shell history. The program refuses it for that reason.</p>
+</li>
+<li>
+<p>If you used NetworkManager or another network program, it is off from now on. For Wi-Fi, run <code>sudo systemctl enable --now iwd</code> and join the network as described below.</p>
+</li>
+</ol>
+<p>The tunnel stays on after a restart. The network can see that one device left and another appeared in the same place at the same moment, so it can guess that both are yours. If that matters, turn the tunnel on while you are disconnected, and connect later or somewhere else.</p>
+<h2>Join Wi-Fi</h2>
+<p>With the tunnel on, the network menus of GNOME, KDE Plasma and other desktops don't work. Use <code>iwctl</code> in a terminal:</p>
+<pre><code class="language-sh">iwctl device list
+iwctl station wlan0 scan
+iwctl station wlan0 get-networks
+iwctl station wlan0 connect &quot;NETWORK NAME&quot;
+</code></pre>
+<p>Use the device name from the first command if it is not <code>wlan0</code>. On an installed system, put <code>sudo</code> in front if your user may not change the network. The last command asks for the Wi-Fi password. The network is saved, and the computer joins it again by itself.</p>
+<p>Wi-Fi gets a new random MAC address each time the Wi-Fi service starts, normally once per start of the computer. Until then, every network you join sees the same address. Restart the computer between two networks that must not recognize it.</p>
+<h2>Check that it works</h2>
+<p>Run both commands, in this order. The second one alone is not enough: it also succeeds when the tunnel is off and traffic goes out directly.</p>
+<pre><code class="language-sh">sudo arche-tunnel status
+arche-tunnel test --wait 60
+</code></pre>
+<p><code>status</code> should look like this, with your own server:</p>
+<pre><code class="language-text">Kill switch: ACTIVE. Nothing leaves this machine except through the tunnel.
+Tunnel:      up (xray0, arche-tunnel.service)
+Server:      203.0.113.10:443 (VLESS REALITY, cover site www.example.com)
+IPv6:        off on physical interfaces
+</code></pre>
+<p>There should be no lines that start with <code>Missing:</code> or <code>Warning:</code>.</p>
+<ul>
+<li><strong>Kill switch: ACTIVE</strong> means the blocking rules are loaded for this server.</li>
+<li><strong>Tunnel: up</strong> means that Xray is running on this computer and connected to the tunnel's network interface. It does not mean that the server answers.</li>
+<li><code>test</code> shows whether the server answers. It looks up <code>archlinux.org</code> and connects to it. If that works, it prints <code>Connected: names resolve and connections work.</code> If not, it prints <code>No connection:</code> and the reason.</li>
+</ul>
+<p>When the kill switch is active and the test succeeds, you can also ask a website which address it sees:</p>
+<pre><code class="language-sh">curl https://www.cloudflare.com/cdn-cgi/trace
+</code></pre>
+<p>The line that starts with <code>ip=</code> should show an address of your server, not your own.</p>
+<p>Don't use <code>ping</code> to test the tunnel. Xray answers pings on your own computer, so they succeed even when the server is down.</p>
+<h2>What changes in daily use</h2>
+<ul>
+<li><strong>The local network is out of reach.</strong> Printers, file shares and other devices on it don't work. They can't reach this computer either.</li>
+<li><strong>Login pages of hotel, airport and similar Wi-Fi can't open.</strong> See &quot;Troubleshooting&quot;.</li>
+<li><strong>Static network addresses are not used.</strong> The computer always asks the network for an address with DHCP, even if you set one in the installer.</li>
+<li><strong>Another VPN on this computer won't work</strong> if it uses its own network interface. The kill switch blocks it.</li>
+<li><strong>HTTP/3 is refused</strong> (UDP port 443). Browsers normally use an ordinary connection instead.</li>
+<li><strong>Name lookups go to Cloudflare and Quad9</strong>, encrypted and through the tunnel. Programs with their own DNS settings use those, also through the tunnel.</li>
+<li><strong>Containers and virtual machines</strong> use the tunnel too, with limits. See &quot;Docker, Podman and virtual machines&quot; below.</li>
+<li><strong>After an update of <code>xray</code> or <code>arche-tunnel</code>, restart the computer</strong>, so that the new version runs everywhere.</li>
+</ul>
+<h2>Change the server</h2>
+<p>Run <code>sudo arche-tunnel set</code> again with the new link. The old server's settings are replaced. A link that is refused changes nothing.</p>
+<p>Everything is blocked during the change. The network can see that the computer stops using one server and starts using another. Then repeat &quot;Check that it works&quot;.</p>
+<h2>Turn it off</h2>
+<pre><code class="language-sh">sudo arche-tunnel off
+</code></pre>
+<p>This reveals more than it may seem:</p>
+<ul>
+<li>Traffic goes out directly again. The network can see the addresses you connect to. Programs that are still open may reconnect at once. Close them first.</li>
+<li>The network sees the factory MAC address and the host name again.</li>
+<li>It can tell that one device left and another appeared at the same moment, in the same place. If that matters, shut the computer down and turn the tunnel off later, without a connection, or on another network.</li>
+</ul>
+<p><code>off</code> closes open connections and deletes the server's settings from this computer. SSDs, file systems and Btrfs snapshots can still hold old copies.</p>
+<p>If it says that an interface <code>could not change the MAC address used with the tunnel</code>, the network stays down until you restart the computer.</p>
+<p>To remove the software as well, run <code>sudo pacman -Rs arche-tunnel</code> after <code>off</code>. While the tunnel is on, pacman refuses to remove it.</p>
+<h2>Troubleshooting</h2>
+<p>Start with <code>sudo arche-tunnel status</code>. While it says <code>ACTIVE</code> or <code>BLOCKING EVERYTHING</code>, nothing goes around the tunnel, and you can take your time. You don't have to turn the tunnel off for any of these checks. At the installer's command prompt, leave out <code>sudo</code>.</p>
+<h3>The link is refused</h3>
+<p>Messages start with <code>arche-tunnel:</code> on the command line. They name the part that is wrong and never repeat its value.</p>
+<table>
+<thead>
+<tr>
+<th>Message</th>
+<th>What to do</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Only vless:// links with REALITY are accepted.</code></td>
+<td>This is another kind of link. The server must offer VLESS with REALITY.</td>
+</tr>
+<tr>
+<td><code>The server address must be an IPv4 address, not a name.</code></td>
+<td>Ask for a link with the server's IPv4 address.</td>
+</tr>
+<tr>
+<td><code>IPv6 server addresses are not supported</code></td>
+<td>Ask for a link with an IPv4 address.</td>
+</tr>
+<tr>
+<td><code>The link has no flow.</code> (or <code>security</code>, <code>sni</code>, <code>pbk</code>)</td>
+<td>The link is incomplete, or the server is not set up for REALITY with Vision.</td>
+</tr>
+<tr>
+<td><code>Only REALITY servers are accepted (security=reality).</code></td>
+<td>The server uses plain TLS or no encryption. It needs a REALITY inbound.</td>
+</tr>
+<tr>
+<td><code>The transport (type) is not supported</code></td>
+<td>The server uses WebSocket, gRPC, XHTTP or similar. It needs raw TCP.</td>
+</tr>
+<tr>
+<td><code>Only flow=xtls-rprx-vision is accepted.</code></td>
+<td>The server and the link must both use this flow.</td>
+</tr>
+<tr>
+<td><code>The fingerprint (fp) is not accepted</code></td>
+<td>Change <code>fp</code> to one of the names in the message.</td>
+</tr>
+<tr>
+<td><code>pbk does not decode to 32 bytes.</code> or <code>pbk is not base64url.</code></td>
+<td>The public key was cut off or mistyped. Copy it again.</td>
+</tr>
+<tr>
+<td><code>Unknown parameter</code> and a name</td>
+<td>The link has a setting that this tunnel doesn't know. Ask for a plain link, like the example above.</td>
+</tr>
+<tr>
+<td><code>Give exactly one share link.</code></td>
+<td>The file has more than one line of text, or the text is too long. Keep one link.</td>
+</tr>
+<tr>
+<td><code>The link contains spaces, control or non-ASCII characters.</code></td>
+<td>Something was added while copying. Copy the link again.</td>
+</tr>
+<tr>
+<td><code>Pass the link on standard input or in a file, not as an argument</code></td>
+<td>Run <code>sudo arche-tunnel set</code> without the link. Your shell history now has the link in it, so delete that entry.</td>
+</tr>
+</tbody>
+</table>
+<h3>No connection</h3>
+<p>In the installer, the message is <code>No connection through the tunnel. Everything else stays blocked.</code> On the command line, <code>arche-tunnel test</code> prints <code>No connection:</code>. Check in this order:</p>
+<ol>
+<li>Run <code>sudo arche-tunnel status</code>. If it doesn't say <code>ACTIVE</code>, go to the next section.</li>
+<li>If it says <code>Tunnel: DOWN</code>, Xray is not running on the network interface yet. Wait a few seconds, then run <code>sudo systemctl restart arche-tunnel</code>.</li>
+<li>Run <code>networkctl</code> and <code>ip -4 addr</code>. The cable or Wi-Fi interface must have an IPv4 address. If it has none, check the cable, or join the Wi-Fi network with <code>iwctl</code>. The network must hand out IPv4 addresses by DHCP. A network with only IPv6 doesn't work. Neither does one that only lets in MAC addresses it knows.</li>
+<li>Check the clock, as described below.</li>
+<li>Compare the link with the server: address, port, user ID, public key, short ID and cover site. One wrong value is enough. Xray keeps no log on your computer, so look at the server for errors.</li>
+<li>Ask whether the server is running, and whether it forwards TCP port 853. Without that, names can't be looked up.</li>
+<li>Try another network. This one may block the server.</li>
+</ol>
+<h3>Everything is blocked after a start</h3>
+<p><code>status</code> tells you which case it is.</p>
+<p><strong><code>Kill switch: BLOCKING EVERYTHING.</code></strong> The settings are damaged, or <code>arche-tunnel off</code> did not finish. See the reason with:</p>
+<pre><code class="language-sh">journalctl -b -u arche-kill-switch
+</code></pre>
+<p>To keep the tunnel, run <code>sudo arche-tunnel set</code> with your link, then restart the computer. The restart matters: Wi-Fi and the clock service may stay off until then. To go back to the normal network, run <code>sudo arche-tunnel off</code>, and read &quot;Turn it off&quot; first.</p>
+<p><strong><code>Kill switch: NOT ACTIVE. Traffic can leave this machine outside the tunnel!</code></strong> Take the network down first: unplug the cable, and stop Wi-Fi with <code>sudo systemctl stop iwd</code>. Then run:</p>
+<pre><code class="language-sh">sudo systemctl unmask arche-kill-switch
+sudo systemctl restart arche-kill-switch
+</code></pre>
+<p>If that works, restart the computer and run <code>status</code> again before you reconnect. The network services refuse to start while the kill switch is missing. Their log then says <code>a tunnel is configured but the kill switch is not loaded; not starting.</code></p>
+<p><strong><code>Kill switch: OFF. The tunnel is not configured; traffic goes out directly.</code></strong> There is no tunnel on this system. If you expected one, disconnect and set it up again. You may have started an old snapshot or another system.</p>
+<h3>The clock is wrong</h3>
+<p>Name lookups need a roughly correct clock. The computer sets it through the tunnel, from servers it reaches by IP address. A wrong clock therefore normally corrects itself soon after the tunnel connects.</p>
+<p>In the installer, <code>Waiting for time sync. Check the network.</code> means that this has not happened yet.</p>
+<p>If it doesn't correct itself, look at the date with <code>date -u</code>. If it is wrong, set it by hand in UTC, for example:</p>
+<pre><code class="language-sh">sudo date -u -s &quot;2026-12-31 14:05:00&quot;
+sudo systemctl restart systemd-timesyncd arche-tunnel
+</code></pre>
+<p>This can be necessary when the server has a limit on clock differences (<code>maxTimeDiff</code>). It then refuses the tunnel itself while your clock is wrong, and the clock can't be set through it.</p>
+<p>If you turned off automatic time sync in the installer, turn it on with <code>sudo timedatectl set-ntp true</code>.</p>
+<h3>The Wi-Fi has a login page</h3>
+<p>Hotels, airports and cafes often show a page where you sign in or accept terms. It can't open while the tunnel is on, so the network never lets you through. There is no exception for such pages.</p>
+<p>Use another network if you can, such as a phone's hotspot. Your mobile provider then sees the traffic to your server instead, and usually knows whose phone it is.</p>
+<p>Turning the tunnel off to sign in shows the network your factory MAC address and host name, and everything your computer sends in that time. It may not help either. Many login pages remember the MAC address, and the computer gets a different one when the tunnel is turned on again.</p>
+<h3>Docker, Podman and virtual machines</h3>
+<p>Containers and virtual machines on a bridge reach the internet only through the tunnel. Some things work differently:</p>
+<ul>
+<li>Turning the tunnel on stops Docker's containers. Only those with a restart policy start again.</li>
+<li>This computer can't connect to the bridge address of a container or virtual machine. Published Docker ports may not work, not even on <code>localhost</code>.</li>
+<li>Containers and virtual machines can't use services on this computer, such as a DNS or DHCP server on the bridge. A virtual machine on libvirt's default network gets no address from it. You have to set an address, a gateway and a DNS server inside the virtual machine by hand. Names on custom Podman networks may not resolve for the same reason.</li>
+<li>macvlan, ipvlan and macvtap interfaces can't reach the network at all, not even through the tunnel.</li>
+<li>32-bit programs, AF_XDP and io_uring don't work in Docker and containerd containers. They could be used to get around the kill switch.</li>
+</ul>
+<p>If <code>status</code> warns that <code>Docker or containerd runs without the limits that arche-tunnel sets</code>, restart the computer.</p>
+<p>Don't run containers you don't trust with <code>--network host</code> or <code>--privileged</code>. They can get around the kill switch or remove it. Anyone who may use Docker has the same power.</p>
+<p>A lookup from a container that uses its own DNS server goes through the tunnel, but it can be readable between your server and that DNS server.</p>
+<h3>NetworkManager doesn't start</h3>
+<p>That is intended. Another network program would use its own settings and could work against the kill switch. <code>systemd-networkd</code> and <code>iwd</code> run the network while the tunnel is on. NetworkManager works again after <code>arche-tunnel off</code>, if it was enabled before.</p>
+<h2>Get help</h2>
+<p>Ask in the <a href="../community/index.html">community forum</a> or <a href="../issues/index.html">report an issue</a>. These are public. Remove the link, the server's address and the cover site from everything you post, including the output of <code>status</code>. Report a suspected security problem <a href="security.html">privately</a>.</p>
+<h2>Thanks</h2>
+<p>Thanks to <a href="https://github.com/dante-marshal">dante-marshal</a>, who <a href="https://github.com/archelinux/archelinux/issues/25">asked for the tunnel</a>.</p>
+
+</article>
+</div>
+<aside>
+
+<section class="box"><h2>Package search</h2><form class="search" action="../packages/index.html"><input type="search" name="q" aria-label="Package name or description" placeholder="Name or description"><button>Search</button></form></section>
+
+
+<section class="box directory"><h2>Documentation</h2><h3>Getting started</h3><ul><li><a href="../wiki/installation.html" >Installation guide</a></li><li><a href="../wiki/first-session.html" >Your first ten minutes in archelinux</a></li><li><a href="../wiki/verify.html" >Verify the ISO</a></li><li><a href="../wiki/tunnel.html" aria-current="page">Tunnel setup guide</a></li><li><a href="../wiki/about.html" >About archelinux</a></li><li><a href="../wiki/shortcuts.html" >Your first few shortcuts</a></li><li><a href="../wiki/hardware.html" >Hardware compatibility</a></li><li><a href="../wiki/benchmarks.html" >Desktop performance baseline</a></li></ul><h3>Your workspace</h3><ul><li><a href="../wiki/desktop.html" >SwayFX and Litho Dark</a></li><li><a href="../wiki/agent-desktops.html" >Agent desktops</a></li><li><a href="../wiki/shell.html" >The Zsh workspace</a></li><li><a href="../wiki/arch-tools.html" >Standalone tools on Arch Linux</a></li><li><a href="../wiki/configuration.html" >Packages and configuration</a></li><li><a href="../wiki/rolling-updates.html" >Rolling updates</a></li><li><a href="../wiki/recovery.html" >Recovery and maintenance</a></li><li><a href="../wiki/maintenance.html" >Recovery and local inference</a></li></ul><h3>Building archelinux</h3><ul><li><a href="../wiki/system.html" >System architecture</a></li><li><a href="../wiki/installer-internals.html" >Guided installer internals</a></li><li><a href="../wiki/tunnel-internals.html" >Tunnel technical reference</a></li><li><a href="../wiki/build.html" >Build the ISO</a></li><li><a href="../wiki/publication.html" >CI and package signing</a></li><li><a href="../wiki/mirrors.html" >Package repository mirrors</a></li><li><a href="../wiki/security.html" >Security reports and advisories</a></li><li><a href="../wiki/acceptance.html" >Release acceptance checks</a></li><li><a href="../wiki/qemu.html" >Disposable UEFI installation acceptance</a></li></ul>
+<a href="../wiki/index.html">Browse the wiki →</a></section>
+</aside></div></main>
+<footer><a class="footbrand" href="../index.html">archelinux</a><span>Independent Arch-based distribution</span><a href="../issues/index.html">Report an issue</a><a href="../wiki/about.html">About the project</a></footer>
+</body></html>
