@@ -196,7 +196,7 @@ Group=xray
 <p>The routing rules send everything from <code>xray0</code> to the server, and discard anything else. Xray doesn't look at site names for routing. It logs nothing, and the unit sends its output to <code>/dev/null</code>, because an error could name the server.</p>
 <p>Two effects are visible to programs:</p>
 <ul>
-<li><strong>UDP port 443 is refused.</strong> The <code>xtls-rprx-vision</code> flow doesn't carry it. This affects HTTP/3.</li>
+<li><strong>UDP port 443 is dropped.</strong> The <code>xtls-rprx-vision</code> flow doesn't carry it, and the program gets no error. HTTP/3 therefore times out, and browsers use HTTP/2 instead.</li>
 <li><strong>Ping is answered locally.</strong> Xray answers echo requests itself and doesn't send them to the server. A successful ping shows nothing about the server or the destination.</li>
 </ul>
 <h3>The patch and the missing capabilities</h3>
@@ -298,7 +298,19 @@ net.ipv4.conf.default.arp_announce = 2
 <td>Blocked</td>
 </tr>
 <tr>
-<td>This computer to a container or virtual machine on a bridge</td>
+<td>This computer to the address of a container or virtual machine</td>
+<td>Blocked</td>
+</tr>
+<tr>
+<td>This computer to a published Docker port, through its own address on the local network</td>
+<td>Works</td>
+</tr>
+<tr>
+<td>This computer to a published Docker port, through <code>localhost</code></td>
+<td>Fails</td>
+</tr>
+<tr>
+<td>The local network to a published Docker port</td>
 <td>Blocked</td>
 </tr>
 <tr>
@@ -315,7 +327,13 @@ net.ipv4.conf.default.arp_announce = 2
 </tr>
 </tbody>
 </table>
-<p>Blocking services on this computer includes DHCP and DNS on the bridge. libvirt's default network normally uses both, so its virtual machines need an address, gateway and DNS server set by hand. Podman's name service for custom networks is affected too. Docker's published ports go from this computer to a container address in some configurations, and then fail.</p>
+<p>A published Docker port works through this computer's own address because Docker's NAT rule changes the destination after the kernel has chosen loopback as the way out, and the first filter lets loopback pass. By default, connections to <code>localhost</code> go to a Docker helper program instead. It connects to the container's address directly, which is blocked.</p>
+<p>Blocking services on this computer includes DHCP and DNS on a bridge:</p>
+<ul>
+<li><strong>Docker</strong> is not affected. Its name service for networks that you create answers inside the container.</li>
+<li><strong>Podman</strong> runs the name service for networks that you create on this computer, so names don't resolve there. <code>podman network create --disable-dns</code> avoids it. The default network doesn't use it.</li>
+<li><strong>libvirt</strong> runs DHCP and DNS for its default network on this computer. Virtual machines need an address, a gateway and an external DNS server set by hand.</li>
+</ul>
 <p>A bridge can also contain a physical interface. Frames that would pass between such a port and the others are dropped. A neighbor on the local network could still use the bridge as a router. The <code>bridge</code> table therefore marks everything that comes from a port that isn't <code>veth</code> or <code>tun</code>, and the first filter doesn't forward what has this mark:</p>
 <pre><code class="language-text">meta iifkind { &quot;veth&quot;, &quot;tun&quot; } return
 meta mark set meta mark or 0x20000000
@@ -337,11 +355,12 @@ SystemCallErrorNumber=EPERM
 <li>Root in a container on the host's network can act as the users that the rules let through. It can send its own DHCP requests, Wi-Fi authentication frames and connections to the server.</li>
 </ul>
 <h2>Other network programs</h2>
-<p>NetworkManager, dhcpcd, connman, wpa_supplicant and dhclient get a drop-in with one condition:</p>
+<p>Other network managers, DHCP clients and programs that log in to a network get a drop-in with one condition. They are NetworkManager, connman, netctl, ifplugd, PPP, dhcpcd, dhclient, wpa_supplicant and <code>ead</code>, which is part of iwd and logs in to wired networks. Templates such as <code>dhcpcd@</code> and <code>wpa_supplicant-wired@</code> are covered too:</p>
 <pre><code class="language-ini">[Unit]
 ConditionPathExists=!/etc/arche-tunnel
 </code></pre>
-<p>They don't start while the tunnel is on. Some desktops install NetworkManager as a dependency. It would take over the interfaces with its own settings.</p>
+<p>They don't start while the tunnel is on. Some desktops install NetworkManager as a dependency. It would take over the interfaces with its own settings. Wired networks that need a login (802.1X) and PPP connections therefore don't work.</p>
+<p>The services that wait for NetworkManager, connman or netctl to be online get the same condition. Otherwise Docker and others could wait for a program that never starts. <code>arche-tunnel status</code> warns when one of the managers runs anyway.</p>
 <p><code>nftables.service</code> gets a drop-in too. While a tunnel is configured, it loads <code>/etc/nftables.conf</code> and the kill switch in one transaction. A <code>flush ruleset</code> line in that file is therefore safe. Running <code>nft -f /etc/nftables.conf</code> by hand is not: it removes the kill switch, until you run <code>systemctl restart arche-kill-switch</code>.</p>
 <h2>Commands</h2>
 <table>
@@ -386,19 +405,21 @@ ConditionPathExists=!/etc/arche-tunnel
 <li><strong>2:</strong> Everything is blocked, the kill switch is not active, or files are missing.</li>
 <li><strong>3:</strong> No tunnel is configured.</li>
 </ul>
-<p><code>status</code> reads <code>IPv6: ON</code> on a kernel that has no IPv6 at all, because the setting it looks for doesn't exist there.</p>
+<p><code>status</code> sends nothing. It shows <code>Xray is running</code> when the service is active and attached to <code>xray0</code>. On a kernel without IPv6, the IPv6 line reads <code>not in this kernel</code>.</p>
 <h2>Turning it on in a running system</h2>
 <p><code>arche-tunnel set</code> works in this order:</p>
 <ol>
 <li>It checks the link. An invalid link changes nothing.</li>
 <li>It has the kernel check the new rules, then writes the settings.</li>
 <li>It loads the rules without DHCP, ARP and Wi-Fi authentication. From here on, only Xray could reach the server, and nothing else goes out.</li>
-<li>It applies the kernel settings and stops the network services, including NetworkManager and similar programs.</li>
+<li>It applies the kernel settings and stops the network services and their sockets, including NetworkManager and similar programs.</li>
 <li>It takes the physical interfaces down, removes their addresses and gives Ethernet a random MAC address.</li>
 <li>It restarts Docker and containerd if they are running, so that they get their limits.</li>
 <li>It loads the complete kill switch, then starts the network services and Xray.</li>
 </ol>
-<p>Wi-Fi and time sync start again only if they were running before. After a boot that was blocked, they were not. That is why the setup guide asks for a restart after a repair.</p>
+<p>systemd-networkd and systemd-resolved always start. Wi-Fi and time sync start if they were running or are enabled, so <code>set</code> also repairs a computer whose boot was blocked.</p>
+<p><code>set</code> can fail before the rules of step 3 are loaded, for example when the kernel refuses them. A kill switch that was already active stays active. If there was none, nothing protects the connection, and the message ends with <code>The tunnel is NOT on. Traffic goes out directly.</code> If a network service doesn't start in step 7, the kill switch stays active, and <code>set</code> names the service and fails.</p>
+<p>Programs ask systemd-networkd and systemd-resolved for information all the time, which starts them again through their sockets or D-Bus. <code>set</code> and <code>off</code> therefore stop the sockets as well, and hold a lock that keeps the kill switch unit from running halfway through. The list of stopped units is in <code>/run/arche-tunnel.stopped</code> until all of them run again, so a second run after an interruption or a failed start also starts them.</p>
 <h2>When something fails</h2>
 <table>
 <thead>
@@ -415,6 +436,10 @@ ConditionPathExists=!/etc/arche-tunnel
 <tr>
 <td>The server can't be reached</td>
 <td>Nothing gets through</td>
+</tr>
+<tr>
+<td>A network service doesn't start after <code>set</code></td>
+<td>The kill switch is active, so nothing gets around the tunnel. <code>set</code> names the service and fails</td>
 </tr>
 <tr>
 <td>The stored settings are damaged</td>
@@ -434,15 +459,15 @@ ConditionPathExists=!/etc/arche-tunnel
 </tr>
 <tr>
 <td><code>arche-tunnel off</code> is interrupted</td>
-<td>Everything stays blocked, also after a restart. Run it again</td>
+<td>In steps 1 to 4, everything stays blocked, also after a restart. In step 5, traffic can go out directly. Check <code>status</code> and run it again</td>
 </tr>
 </tbody>
 </table>
 <h2>Upgrade and removal</h2>
-<p>After an update of <code>arche-tunnel</code> or <code>xray</code>, a pacman hook runs <code>arche-tunnel apply</code>. It writes the rules and the Xray settings for the new version, and loads the rules if the kill switch is active. The mark stays the same until the next boot, so open connections continue.</p>
-<p>Three things keep the old version until you restart the computer:</p>
+<p>After an update of <code>arche-tunnel</code> or <code>xray</code>, a pacman hook runs <code>arche-tunnel apply</code>. It writes the rules and the Xray settings for the new version, and loads the rules if the kill switch is active. The mark stays the same, so open connections continue unless Xray itself has to restart.</p>
+<p>If Xray still runs from the file that the update replaced, or if its settings file changed, the hook restarts it. The kill switch and <code>xray0</code> stay in place while it restarts, so nothing goes around the tunnel.</p>
+<p>Two things keep the old settings until you restart the computer:</p>
 <ul>
-<li>Xray itself. The hook restarts it only when its settings file changed, not when the program did.</li>
 <li>Docker, containerd and their containers. They keep the old limits. The hook prints a reminder.</li>
 <li>The running network services, if their files changed.</li>
 </ul>
@@ -451,12 +476,12 @@ ConditionPathExists=!/etc/arche-tunnel
 <p><code>arche-tunnel off</code> works in this order:</p>
 <ol>
 <li>It loads rules that block everything, including DHCP.</li>
-<li>It deletes the settings and the links. The rules file goes last. Until then, the computer counts as configured.</li>
-<li>It stops Xray and the network services, deletes <code>xray0</code> and closes open connections.</li>
+<li>It deletes the settings and the links. The rules file stays until step 5 and blocks everything. Until then, the computer counts as configured.</li>
+<li>It stops Xray, the network services and their sockets, deletes <code>xray0</code> and closes open connections.</li>
 <li>It takes the interfaces down and gives them their factory MAC addresses. Connections from the tunnel session, and its MAC address, don't appear together with the host name.</li>
-<li>It deletes the rules, turns IPv6 on again and starts the network services that are enabled or were running.</li>
+<li>It deletes the rules file and the rules, turns IPv6 on again and starts the network services that are enabled or were running.</li>
 </ol>
-<p>If an interface can't change its MAC address back, the network services stay off until you restart the computer. The limits for Docker and containerd last until those services restart.</p>
+<p>If an interface can't change its MAC address back, the network services stay off until you restart the computer. If a service doesn't start in step 5, <code>off</code> names it and ends with exit code 1. The tunnel and the kill switch are gone then, so traffic goes out directly when the network works. The limits for Docker and containerd last until those services restart.</p>
 <h2>Files and permissions</h2>
 <table>
 <thead>
@@ -491,6 +516,11 @@ ConditionPathExists=!/etc/arche-tunnel
 <td><code>/etc/systemd/system/*.service.d/arche-tunnel.conf</code></td>
 <td>Links to the drop-ins for iwd, Docker, containerd and other network programs</td>
 <td>Exist only while the tunnel is on</td>
+</tr>
+<tr>
+<td><code>/run/arche-tunnel.lock</code>, <code>/run/arche-tunnel.stopped</code></td>
+<td>The lock, and the list of units to start again</td>
+<td><code>0600</code>, root. Gone after a restart</td>
 </tr>
 <tr>
 <td><code>/usr/lib/arche-tunnel/</code></td>
@@ -533,7 +563,9 @@ ConditionPathExists=!/etc/arche-tunnel
 <li>containers on a bridge, a bridge with the physical interface in it, macvlan, ipvlan and macvtap, with forged frames</li>
 <li>Docker and Podman containers on the host's network that try AF_XDP, 32-bit system calls and io_uring</li>
 <li>Wi-Fi with simulated radios (<code>mac80211_hwsim</code>), recorded at the simulated access point</li>
-<li>turning the tunnel on in a running system, changing the server, <code>off</code>, an <code>off</code> that is interrupted, a package upgrade and a refused removal</li>
+<li>turning the tunnel on and off while programs keep asking systemd-networkd for its state, changing the server, and an <code>off</code> that is interrupted</li>
+<li>an upgrade of <code>arche-tunnel</code>, and a refused removal of both packages</li>
+<li>replacing the <code>xray</code> program as an upgrade does, while programs try to send traffic</li>
 <li>boots without the rules file, with a masked kill switch, with damaged settings and after an interrupted <code>off</code></li>
 <li>a server on the same network, and one behind the default gateway</li>
 </ul>
@@ -544,6 +576,7 @@ ConditionPathExists=!/etc/arche-tunnel
 <li>connections to the server that begin as REALITY connections do</li>
 </ul>
 <p>It also fails if the host name, the machine ID or the factory MAC address appears, if the MAC address or the mark stays the same between boots, or if a boot with a broken kill switch sends a single frame. For Wi-Fi, the handshake is allowed as well, and the recording has no scanning or joining frames.</p>
+<p>One part checks only that the commands work, and doesn't record frames. It interrupts <code>set</code> and <code>off</code> while the network services and their sockets are stopped, and runs them again. It also turns the tunnel on and off eight times while programs look up names and ask for the state of the network. The network, its sockets and the tunnel must work again each time.</p>
 <p>As a control, the same attempts run with the tunnel off. They must get out and be reported as leaks. That shows that the test can see them.</p>
 <p>The test has limits. It uses one virtual machine with a minimal system. It doesn't test the live USB, the installer, the desktops, browsers or the firmware. It checks what leaves the machine, not whether an observer can recognize the traffic to the server. The result is valid only for the versions that were tested.</p>
 

@@ -227,11 +227,17 @@
 <li>Open <strong>Tunnel</strong> and type the link. The text is hidden while you type. The console has no clipboard. If the link is too long to type, use the next section, which can read it from a USB drive.</li>
 <li>Press Enter. If the link is refused, the reason appears and nothing changes.</li>
 <li>Wait while the installer starts the tunnel. From here on, the USB system also sends its traffic through the server, including the downloads. The network card gets a random MAC address. The network can still guess that it is the same computer, because the new address appears in the same place.</li>
-<li>Check the information next to <strong>Tunnel</strong> in the menu. It must say <code>on</code> and show the address of your server. If it says <code>no connection, everything is blocked</code>, check the server and enter the link again.</li>
-<li>Finish the other settings. The final review must have a line that starts with <code>Tunnel:</code> and shows your server. If it says <code>Tunnel: off</code>, go back.</li>
+<li>Check the information next to <strong>Tunnel</strong> in the menu. It must say <code>on</code> and show the address of your server.
+<ul>
+<li><code>no connection, everything is blocked</code>: the kill switch works, but the server doesn't answer. Check the server and enter the link again.</li>
+<li><code>NOT on here, traffic goes out directly</code>: the tunnel did not start in the USB system. Stop here, and see &quot;The installer says that the tunnel is NOT on&quot; under &quot;Troubleshooting&quot;.</li>
+</ul>
+</li>
+<li>Finish the other settings. The final review must have a line that starts with <code>Tunnel:</code> and shows your server. If it says <code>Tunnel: off</code>, go back. If it says <code>NOT on in this live system: traffic goes out directly</code>, the new system gets the tunnel, but the installation itself would use the network directly.</li>
 </ol>
 <p>The new system uses the same tunnel from its first start. Connect it to the network, then follow &quot;Check that it works&quot; below.</p>
 <p>If you want to install without a tunnel after all, restart the computer. The USB system forgets the tunnel when it restarts.</p>
+<p>Only the installer's menu sets up a tunnel. A saved installer configuration never contains the link. If you install with <code>--config</code> and <code>--silent</code>, turn the tunnel on at the command prompt first, as in the next section.</p>
 <h2>Before the first connection</h2>
 <p>Use this if the network must never see the factory MAC address. The computer joins the network only after the tunnel is on.</p>
 <p>First, on a computer you trust, save the link as one line in a file named <code>link.txt</code> on a second USB drive. Turn off network boot and remote management in the firmware settings, as described above.</p>
@@ -307,14 +313,15 @@ arche-tunnel test --wait 60
 </code></pre>
 <p><code>status</code> should look like this, with your own server:</p>
 <pre><code class="language-text">Kill switch: ACTIVE. Nothing leaves this machine except through the tunnel.
-Tunnel:      up (xray0, arche-tunnel.service)
+Tunnel:      Xray is running (xray0, arche-tunnel.service). This does not show whether the server answers;
+             run &quot;arche-tunnel test&quot; to check the connection.
 Server:      203.0.113.10:443 (VLESS REALITY, cover site www.example.com)
 IPv6:        off on physical interfaces
 </code></pre>
 <p>There should be no lines that start with <code>Missing:</code> or <code>Warning:</code>.</p>
 <ul>
 <li><strong>Kill switch: ACTIVE</strong> means the blocking rules are loaded for this server.</li>
-<li><strong>Tunnel: up</strong> means that Xray is running on this computer and connected to the tunnel's network interface. It does not mean that the server answers.</li>
+<li><strong>Xray is running</strong> means that Xray runs on this computer and is connected to the tunnel's network interface. <code>status</code> sends nothing, so it can't tell whether the server answers.</li>
 <li><code>test</code> shows whether the server answers. It looks up <code>archlinux.org</code> and connects to it. If that works, it prints <code>Connected: names resolve and connections work.</code> If not, it prints <code>No connection:</code> and the reason.</li>
 </ul>
 <p>When the kill switch is active and the test succeeds, you can also ask a website which address it sees:</p>
@@ -328,10 +335,11 @@ IPv6:        off on physical interfaces
 <li><strong>Login pages of hotel, airport and similar Wi-Fi can't open.</strong> See &quot;Troubleshooting&quot;.</li>
 <li><strong>Static network addresses are not used.</strong> The computer always asks the network for an address with DHCP, even if you set one in the installer.</li>
 <li><strong>Another VPN on this computer won't work</strong> if it uses its own network interface. The kill switch blocks it.</li>
-<li><strong>HTTP/3 is refused</strong> (UDP port 443). Browsers normally use an ordinary connection instead.</li>
+<li><strong>HTTP/3 doesn't work</strong> (UDP port 443). Xray drops it without an answer. Browsers use HTTP/2 instead. A program that only tries HTTP/3 waits until it times out.</li>
 <li><strong>Name lookups go to Cloudflare and Quad9</strong>, encrypted and through the tunnel. Programs with their own DNS settings use those, also through the tunnel.</li>
 <li><strong>Containers and virtual machines</strong> use the tunnel too, with limits. See &quot;Docker, Podman and virtual machines&quot; below.</li>
-<li><strong>After an update of <code>xray</code> or <code>arche-tunnel</code>, restart the computer</strong>, so that the new version runs everywhere.</li>
+<li><strong>Wired networks that need a login (802.1X) and PPP connections don't work.</strong> The programs for them stay off while the tunnel is on.</li>
+<li><strong>After an update of <code>arche-tunnel</code>, restart the computer</strong>, so that the new settings apply everywhere. After an update of <code>xray</code>, Xray restarts by itself. Connections break for a moment, and the kill switch stays active.</li>
 </ul>
 <h2>Change the server</h2>
 <p>Run <code>sudo arche-tunnel set</code> again with the new link. The old server's settings are replaced. A link that is refused changes nothing.</p>
@@ -347,6 +355,8 @@ IPv6:        off on physical interfaces
 </ul>
 <p><code>off</code> closes open connections and deletes the server's settings from this computer. SSDs, file systems and Btrfs snapshots can still hold old copies.</p>
 <p>If it says that an interface <code>could not change the MAC address used with the tunnel</code>, the network stays down until you restart the computer.</p>
+<p>If it starts with <code>Tunnel off, but</code> and names a service that <code>did not start</code>, the tunnel and the kill switch are gone, but the network may not work. Run <code>sudo arche-tunnel off</code> again, or restart the computer. Traffic goes out directly as soon as the network works.</p>
+<p>If <code>off</code> is interrupted, don't assume that traffic is still blocked. Until shortly before the end, everything stays blocked, also after a restart. After that, traffic goes out directly. Run <code>sudo arche-tunnel status</code> to see which it is. Then run <code>off</code> again to finish, or <code>set</code> to keep the tunnel.</p>
 <p>To remove the software as well, run <code>sudo pacman -Rs arche-tunnel</code> after <code>off</code>. While the tunnel is on, pacman refuses to remove it.</p>
 <h2>Troubleshooting</h2>
 <p>Start with <code>sudo arche-tunnel status</code>. While it says <code>ACTIVE</code> or <code>BLOCKING EVERYTHING</code>, nothing goes around the tunnel, and you can take your time. You don't have to turn the tunnel off for any of these checks. At the installer's command prompt, leave out <code>sudo</code>.</p>
@@ -414,11 +424,76 @@ IPv6:        off on physical interfaces
 </tr>
 </tbody>
 </table>
+<h3>Turning it on or off fails</h3>
+<p>Read the whole message. The ones in this table tell you whether traffic is blocked.</p>
+<table>
+<thead>
+<tr>
+<th>Message</th>
+<th>What it means, and what to do</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>The tunnel is NOT on. Traffic goes out directly.</code></td>
+<td>The settings could not be written, or the kill switch could not be loaded. Disconnect from the network first. The lines above the message give the reason. If you updated the kernel and haven't restarted since, restart the computer, then run <code>sudo arche-tunnel set</code> again.</td>
+</tr>
+<tr>
+<td><code>cannot stop the network services. Everything stays blocked; run the same command again.</code></td>
+<td>Nothing gets out. Run the same command again.</td>
+</tr>
+<tr>
+<td>A service <code>did not start. The kill switch is active, so nothing gets around the tunnel.</code></td>
+<td>Run <code>sudo arche-tunnel set</code> again, or restart the computer.</td>
+</tr>
+<tr>
+<td><code>Tunnel off, but</code> a service <code>did not start</code></td>
+<td>The tunnel is off. Run <code>sudo arche-tunnel off</code> again, or restart the computer. Traffic goes out directly when the network works.</td>
+</tr>
+<tr>
+<td><code>cannot change the configuration</code></td>
+<td><code>off</code> could not write to the disk. Everything stays blocked. Make room on the disk or repair it, then run <code>sudo arche-tunnel off</code> again.</td>
+</tr>
+</tbody>
+</table>
+<p>For any other error, run <code>sudo arche-tunnel status</code> before you use the network.</p>
+<h3>The installer says that the tunnel is NOT on</h3>
+<p><code>The tunnel is NOT on. Traffic goes out directly.</code> means that the kill switch could not be set up in the USB system. The line above it gives the reason. The new system still gets the tunnel, but the rest of the installation, including the downloads, would go out directly.</p>
+<p>If the network must not see that, unplug the cable or turn the computer off. Otherwise, open <strong>Tunnel</strong> again and enter the link once more. If the message ends with <code>Nothing leaves this system outside the tunnel.</code> instead, traffic is blocked and you can try again safely.</p>
+<h3>The installer refuses to start</h3>
+<p><code>arche-install</code> refuses some ways of installing when the USB system has a tunnel. This keeps you from installing a system without one by accident.</p>
+<table>
+<thead>
+<tr>
+<th>Message</th>
+<th>What to do</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>This live system has a tunnel, and --unattended would install a system without one.</code></td>
+<td>Run <code>arche-install</code> without <code>--unattended</code>.</td>
+</tr>
+<tr>
+<td><code>This live system has a tunnel, and the &quot;minimal&quot; script would install a system without one.</code> (or another script's name)</td>
+<td>Run <code>arche-install</code> without <code>--script</code>.</td>
+</tr>
+<tr>
+<td><code>The tunnel configuration of this live system is damaged, so the new system would have no tunnel.</code></td>
+<td>Run <code>arche-tunnel set</code> again, then <code>arche-install</code>.</td>
+</tr>
+<tr>
+<td><code>A tunnel is configured, but it is NOT on: this live system uses the network directly.</code></td>
+<td>Disconnect and run <code>arche-tunnel set</code> again. Connect when <code>arche-tunnel status</code> says <code>ACTIVE</code>, then start <code>arche-install</code>.</td>
+</tr>
+</tbody>
+</table>
+<p>The last two appear only with <code>--silent</code>. With the menu, the installer starts anyway, so look at <strong>Tunnel</strong> there. If it says <code>off</code> although you turned the tunnel on before, the configuration is damaged. Enter the link again. If you do want a system without a tunnel, restart the computer first.</p>
 <h3>No connection</h3>
 <p>In the installer, the message is <code>No connection through the tunnel. Everything else stays blocked.</code> On the command line, <code>arche-tunnel test</code> prints <code>No connection:</code>. Check in this order:</p>
 <ol>
 <li>Run <code>sudo arche-tunnel status</code>. If it doesn't say <code>ACTIVE</code>, go to the next section.</li>
-<li>If it says <code>Tunnel: DOWN</code>, Xray is not running on the network interface yet. Wait a few seconds, then run <code>sudo systemctl restart arche-tunnel</code>.</li>
+<li>If it says <code>DOWN: Xray is not running</code>, wait a few seconds and run <code>status</code> again. If that doesn't help, run <code>sudo systemctl restart arche-tunnel</code>.</li>
 <li>Run <code>networkctl</code> and <code>ip -4 addr</code>. The cable or Wi-Fi interface must have an IPv4 address. If it has none, check the cable, or join the Wi-Fi network with <code>iwctl</code>. The network must hand out IPv4 addresses by DHCP. A network with only IPv6 doesn't work. Neither does one that only lets in MAC addresses it knows.</li>
 <li>Check the clock, as described below.</li>
 <li>Compare the link with the server: address, port, user ID, public key, short ID and cover site. One wrong value is enough. Xray keeps no log on your computer, so look at the server for errors.</li>
@@ -430,7 +505,7 @@ IPv6:        off on physical interfaces
 <p><strong><code>Kill switch: BLOCKING EVERYTHING.</code></strong> The settings are damaged, or <code>arche-tunnel off</code> did not finish. See the reason with:</p>
 <pre><code class="language-sh">journalctl -b -u arche-kill-switch
 </code></pre>
-<p>To keep the tunnel, run <code>sudo arche-tunnel set</code> with your link, then restart the computer. The restart matters: Wi-Fi and the clock service may stay off until then. To go back to the normal network, run <code>sudo arche-tunnel off</code>, and read &quot;Turn it off&quot; first.</p>
+<p>To keep the tunnel, run <code>sudo arche-tunnel set</code> with your link. It also starts Wi-Fi and the clock service again, if they are enabled. Then repeat &quot;Check that it works&quot;. To go back to the normal network, run <code>sudo arche-tunnel off</code>, and read &quot;Turn it off&quot; first.</p>
 <p><strong><code>Kill switch: NOT ACTIVE. Traffic can leave this machine outside the tunnel!</code></strong> Take the network down first: unplug the cable, and stop Wi-Fi with <code>sudo systemctl stop iwd</code>. Then run:</p>
 <pre><code class="language-sh">sudo systemctl unmask arche-kill-switch
 sudo systemctl restart arche-kill-switch
@@ -451,17 +526,29 @@ sudo systemctl restart systemd-timesyncd arche-tunnel
 <p>Use another network if you can, such as a phone's hotspot. Your mobile provider then sees the traffic to your server instead, and usually knows whose phone it is.</p>
 <p>Turning the tunnel off to sign in shows the network your factory MAC address and host name, and everything your computer sends in that time. It may not help either. Many login pages remember the MAC address, and the computer gets a different one when the tunnel is turned on again.</p>
 <h3>Docker, Podman and virtual machines</h3>
-<p>Containers and virtual machines on a bridge reach the internet only through the tunnel. Some things work differently:</p>
+<p>Containers and virtual machines on a bridge reach the internet only through the tunnel. This computer and its containers or virtual machines can't connect to each other directly. In practice:</p>
+<p><strong>Docker</strong></p>
 <ul>
+<li>Containers reach the internet, resolve names and connect to each other, on the default network and on networks you create. On your own networks, they also find each other by name.</li>
+<li>Published ports don't work on <code>localhost</code> or from the local network. They answer only programs on this computer that use its own address on the local network. If that address is <code>192.0.2.20</code>, use <code>curl http://192.0.2.20:8080</code>, not <code>curl http://localhost:8080</code>. Find the address with <code>ip -4 addr</code>. It can change when you reconnect.</li>
+<li>Opening a container's own address from this computer fails. <code>docker exec</code> works.</li>
 <li>Turning the tunnel on stops Docker's containers. Only those with a restart policy start again.</li>
-<li>This computer can't connect to the bridge address of a container or virtual machine. Published Docker ports may not work, not even on <code>localhost</code>.</li>
-<li>Containers and virtual machines can't use services on this computer, such as a DNS or DHCP server on the bridge. A virtual machine on libvirt's default network gets no address from it. You have to set an address, a gateway and a DNS server inside the virtual machine by hand. Names on custom Podman networks may not resolve for the same reason.</li>
-<li>macvlan, ipvlan and macvtap interfaces can't reach the network at all, not even through the tunnel.</li>
 <li>32-bit programs, AF_XDP and io_uring don't work in Docker and containerd containers. They could be used to get around the kill switch.</li>
 </ul>
+<p><strong>Podman, run as root</strong></p>
+<ul>
+<li>On the default network, containers reach the internet and resolve names.</li>
+<li>On networks made with <code>podman network create</code>, names don't resolve, because the DNS server for them runs on this computer. Create the network with <code>--disable-dns</code>. Internet names then resolve, but containers can't find each other by name.</li>
+</ul>
+<p><strong>Virtual machines on libvirt's default network</strong></p>
+<ul>
+<li>They get no address and no DNS server, because libvirt runs both services on this computer. Set them by hand inside the virtual machine: an unused address such as <code>192.168.122.10/24</code>, the gateway <code>192.168.122.1</code> and the DNS server <code>1.1.1.1</code>.</li>
+<li>SSH from this computer to the virtual machine doesn't work. Use its console.</li>
+</ul>
+<p>macvlan, ipvlan and macvtap interfaces can't reach the network at all, not even through the tunnel.</p>
 <p>If <code>status</code> warns that <code>Docker or containerd runs without the limits that arche-tunnel sets</code>, restart the computer.</p>
 <p>Don't run containers you don't trust with <code>--network host</code> or <code>--privileged</code>. They can get around the kill switch or remove it. Anyone who may use Docker has the same power.</p>
-<p>A lookup from a container that uses its own DNS server goes through the tunnel, but it can be readable between your server and that DNS server.</p>
+<p>Name lookups from containers and virtual machines go through the tunnel, but usually without the encryption that this computer's own lookups have. Your server and the networks behind it can read them.</p>
 <h3>NetworkManager doesn't start</h3>
 <p>That is intended. Another network program would use its own settings and could work against the kill switch. <code>systemd-networkd</code> and <code>iwd</code> run the network while the tunnel is on. NetworkManager works again after <code>arche-tunnel off</code>, if it was enabled before.</p>
 <h2>Get help</h2>
